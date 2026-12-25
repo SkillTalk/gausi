@@ -1,4 +1,4 @@
-import type { RevisionQuestion, OptionKey, CorrectOptionKey } from '@/types/exam';
+import type { RevisionQuestion, OptionKey, CorrectOptionKey, Question } from '@/types/exam';
 
 const REVISION_KEY = 'exam-revision-questions';
 
@@ -27,7 +27,8 @@ export function addToRevision(
   testId: string,
   selectedOption: OptionKey | null,
   correctOption: CorrectOptionKey,
-  reason: RevisionQuestion['reason']
+  reason: RevisionQuestion['reason'],
+  question?: Question,
 ): void {
   const existing = loadAll().filter((r) => !(r.id === questionId && r.testId === testId));
   const item: RevisionQuestion = {
@@ -37,6 +38,9 @@ export function addToRevision(
     reason,
     selectedOption,
     correctOption,
+    category: question?.category,
+    hi: question?.hi,
+    en: question?.en,
   };
   saveAll([item, ...existing]);
 }

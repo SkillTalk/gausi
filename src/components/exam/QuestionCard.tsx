@@ -1,10 +1,11 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import type { Question, OptionKey, Lang } from '@/types/exam';
+import type { OptionKey, Lang } from '@/types/exam';
+import type { PublicQuestion } from '@/lib/exam/public-test';
 
 type Props = {
-  question: Question;
+  question: PublicQuestion;
   index: number;
   total: number;
   lang: Lang;

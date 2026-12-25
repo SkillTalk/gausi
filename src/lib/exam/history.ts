@@ -1,4 +1,4 @@
-import type { AttemptRecord, ExamResult, ExamTest } from '@/types/exam';
+import type { AttemptRecord, ExamResult } from '@/types/exam';
 
 const HISTORY_KEY = 'exam-attempt-history';
 const MAX_HISTORY = 100;
@@ -23,7 +23,10 @@ export function getHistory(): AttemptRecord[] {
   return loadAll().sort((a, b) => b.completedAt - a.completedAt);
 }
 
-export function addAttempt(test: ExamTest, result: ExamResult): void {
+export function addAttempt(
+  test: { id: string; title: string; date: string },
+  result: ExamResult,
+): void {
   const record: AttemptRecord = {
     id: result.sessionId,
     testId: test.id,

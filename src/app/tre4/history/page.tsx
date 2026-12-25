@@ -12,10 +12,15 @@ export default function HistoryPage() {
   const [attempts, setAttempts] = useState<DbAttempt[]>([]);
   const [fetchStatus, setFetchStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
-  const loadHistory = async (userId: string) => {
+  const loadHistory = async () => {
     setFetchStatus('loading');
     try {
-      const res = await fetch(`/api/attempts?userId=${encodeURIComponent(userId)}`);
+      const res = await fetch('/api/attempts');
+      if (res.status === 401) {
+        clearUser();
+        setFetchStatus('idle');
+        return;
+      }
       if (!res.ok) throw new Error('fetch failed');
       const data = (await res.json()) as DbAttempt[];
       setAttempts(data);
@@ -27,10 +32,12 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (loaded && identity) {
-      loadHistory(identity.userId);
+      loadHistory();
     } else if (loaded && !identity) {
       setFetchStatus('idle');
     }
+    // loadHistory closes over clearUser; identity/loaded are the triggers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, identity]);
 
   const handleEmailSuccess = (id: UserIdentity) => {
@@ -56,7 +63,7 @@ export default function HistoryPage() {
             <p className="text-sm text-slate-500 mt-1">
               {identity
                 ? `Showing history for ${identity.email}`
-                : 'Enter your email to view your test history'}
+                : 'Sign in with your email to view your test history'}
             </p>
           </div>
           {identity && (
@@ -86,7 +93,7 @@ export default function HistoryPage() {
           <div className="card p-6 text-center">
             <p className="text-slate-600 mb-3">Could not load history. Please try again.</p>
             <button
-              onClick={() => identity && loadHistory(identity.userId)}
+              onClick={() => identity && loadHistory()}
               className="btn-secondary text-sm"
             >
               Retry

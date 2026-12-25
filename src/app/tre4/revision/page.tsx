@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getRevisionList, removeFromRevision } from '@/lib/exam/revision';
-import { tre4TestsBySlug } from '@/content/exams/tre4/tests';
 import type { RevisionQuestion, Lang, OptionKey } from '@/types/exam';
 
 export default function RevisionPage() {
@@ -61,11 +60,20 @@ export default function RevisionPage() {
 
         <div className="flex flex-col gap-4">
           {items.map((item) => {
-            const test = tre4TestsBySlug[item.testId.replace('tre4-', '').replace(/^tre4-/, '')]
-              ?? Object.values(tre4TestsBySlug).find((t) => t.id === item.testId);
-            const question = test?.questions.find((q) => q.id === item.id);
-            if (!question) return null;
-            const t = question[lang];
+            const t = item[lang];
+            if (!t) {
+              return (
+                <div key={`${item.id}-${item.testId}`} className="card p-5 text-sm text-slate-500">
+                  This saved question needs to be added again from a signed-in result.
+                  <button
+                    onClick={() => handleRemove(item.id, item.testId)}
+                    className="ml-2 underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              );
+            }
 
             return (
               <div key={`${item.id}-${item.testId}`} className="card p-5 space-y-3">

@@ -20,7 +20,32 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  attempts TestAttempt[]
+  attempts       TestAttempt[]
+  explainUsage   AiExplainUsage[]
+}
+
+// One-time login codes. The code itself is never stored — only an HMAC.
+model EmailLoginCode {
+  id         String    @id @default(cuid())
+  email      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, createdAt])
+}
+
+// Per-student daily cap for /api/explain. dayKey is YYYY-MM-DD in Asia/Kolkata.
+model AiExplainUsage {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayKey String
+  count  Int    @default(0)
+
+  @@unique([userId, dayKey])
 }
 
 // ─── GeneratedTest ────────────────────────────────────────────────────────────

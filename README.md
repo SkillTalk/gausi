@@ -1,93 +1,77 @@
-# Gausi Digital Marketing
+# GAUSI
 
-A production-ready marketing website built with Next.js (App Router), TypeScript, and Tailwind CSS.
+BPSC TRE 4 practice portal for [gausidigital.com](https://gausidigital.com). Built with Next.js (App Router), TypeScript, Tailwind CSS, and Prisma.
 
 ## Tech
 - Next.js 14 (App Router) + TypeScript
 - Tailwind CSS
-- Forms with API routes (console logging placeholders)
+- PostgreSQL via Prisma
+- Student sign-in with a one-time email code
+- Admin tools for generating, validating, and publishing tests
 - SEO: Metadata, OpenGraph, robots, sitemap, JSON-LD
-- Performance: responsive, accessible, Image optimization (Next/Image with SVG placeholders)
 
 ## Getting Started
 
-1) Install dependencies:
+1. Install dependencies:
 ```bash
 npm install
 ```
 
-2) Run the dev server:
+2. Copy environment variables into `.env.local` (see below).
+
+3. Apply migrations and generate the Prisma client:
+```bash
+npx prisma migrate deploy
+npx prisma generate
+```
+
+4. Run the dev server:
 ```bash
 npm run dev
 ```
 Open http://localhost:3000 in your browser.
 
-3) Build for production:
+5. Build for production:
 ```bash
 npm run build
 npm start
 ```
 
-## Edit Content
-All editable copy and data is centralized in:
+## Environment
 
-`src/content/content.ts`
-- `siteConfig`: name, taglines, nav, contact, stats
-- `services`: array of services with slug, details, deliverables, pricing
-- `caseStudies`: 3 placeholders with problem/approach/result/metrics
-- `blogPosts`: 5 starter posts (title, date, excerpt, content)
-
-## Email & Forms
-Forms post to API routes. Nodemailer is integrated with safe fallbacks:
-- `src/lib/email.ts` handles SMTP email (fallbacks to console when not configured)
-- `src/app/api/contact/route.ts` and `src/app/api/audit/route.ts` call `sendEmail`
-
-Configure SMTP via environment variables (create `.env.local`):
 ```
+DATABASE_URL=postgresql://...
+ADMIN_PASSWORD=...
+ADMIN_SESSION_SECRET=...
+STUDENT_SESSION_SECRET=...   # optional; falls back to ADMIN_SESSION_SECRET
+CRON_SECRET=...
+OPENAI_API_KEY=...
+
+# Required in production so students can receive login codes
 EMAIL_HOST=smtp.yourhost.com
 EMAIL_PORT=587
 EMAIL_USER=your_smtp_user
 EMAIL_PASS=your_smtp_password
-EMAIL_FROM=Gausi Digital <no-reply@gausidigital.com>
-EMAIL_TO=hello@gausidigital.com
+EMAIL_FROM=GAUSI <no-reply@gausidigital.com>
 ```
 
-## SEO
-- Per-page `metadata` for title/description/OG/Twitter
-- Organization JSON-LD on all pages (in `layout.tsx`)
-- LocalBusiness JSON-LD on Contact page
-- `src/app/robots.ts` and `src/app/sitemap.ts`
+Without SMTP, development logs the login code to the server console. Production returns an error until SMTP is configured.
+
+## Student sign-in
+- `POST /api/auth/request-code` sends a 6-digit code
+- `POST /api/auth/verify-code` sets an HttpOnly session cookie
+- History and saved attempts are read from that cookie, not from a client-supplied user id
+
+## Tests
+Static papers live in `src/content/exams/tre4/`. Published generated papers are stored in Postgres. The public test API returns stems and options only. Scoring happens on the server.
 
 ## Analytics (GA4)
-Add your GA4 Measurement ID to `.env.local`:
 ```
 NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
 ```
-The `Analytics` component automatically tracks route changes.
 
 ## Deploy (Vercel)
-1) Push this repo to GitHub
-2) Import in Vercel
-3) Set `Production Branch`
-4) Deploy
-
-## File Structure
-```
-src/
-  app/
-    api/
-      contact/route.ts
-      audit/route.ts
-    (routes...)
-  components/ (UI components)
-  content/content.ts (editable content)
-  lib/ (helpers)
-public/ (assets)
-```
-
-## Extras
-- Floating WhatsApp button (`FloatingWhatsApp`)
-- Sticky mobile “Free Audit” CTA (`StickyAuditCTA`)
-- Analytics placeholder (commented) in `src/app/layout.tsx`
-
-
+1. Push this repo to GitHub
+2. Import in Vercel
+3. Set the environment variables above, including SMTP
+4. Deploy — the production build runs `prisma migrate deploy`

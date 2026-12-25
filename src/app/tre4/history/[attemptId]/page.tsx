@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { tre4TestsBySlug } from '@/content/exams/tre4/tests';
 import { formatTimeHuman } from '@/lib/exam/scoring';
 import { TopicBreakdown } from '@/components/exam/TopicBreakdown';
 import { LanguageSelector } from '@/components/exam/LanguageSelector';
@@ -17,7 +16,7 @@ import type {
 
 type PageProps = { params: { attemptId: string } };
 
-type FetchState = 'loading' | 'done' | 'error' | 'not-found';
+type FetchState = 'loading' | 'done' | 'error' | 'not-found' | 'signed-out';
 
 // ─── Display components for historical answers ─────────────────────────────────
 
@@ -209,36 +208,30 @@ export default function HistoricalResultPage({ params }: PageProps) {
   useEffect(() => {
     fetch(`/api/attempts/${attemptId}`)
       .then(async (res) => {
+        if (res.status === 401) { setFetchState('signed-out'); return; }
         if (res.status === 404) { setFetchState('not-found'); return; }
         if (!res.ok) { setFetchState('error'); return; }
-        const data = (await res.json()) as DbAttempt;
+        const data = (await res.json()) as DbAttempt & { questions?: Question[] };
         setAttempt(data);
+        setDynamicQuestions(data.questions ?? []);
         setFetchState('done');
       })
       .catch(() => setFetchState('error'));
   }, [attemptId]);
 
-  // For DB-generated tests: fetch question definitions so the review panel
-  // can show question text, options and explanations. Static tests already
-  // have their definitions in tre4TestsBySlug so no fetch is needed there.
-  useEffect(() => {
-    if (!attempt) return;
-    if (Object.values(tre4TestsBySlug).some((t) => t.id === attempt.testId)) return;
-    fetch(`/api/tests/${attempt.testSlug}`)
-      .then(async (res) => {
-        if (!res.ok) return;
-        const data = await res.json() as { test?: { questions?: Question[] } };
-        if (Array.isArray(data.test?.questions)) {
-          setDynamicQuestions(data.test!.questions!);
-        }
-      })
-      .catch(() => {}); // silently degrade — cards show "no longer available"
-  }, [attempt]);
-
   if (fetchState === 'loading') {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
         <div className="text-slate-400 text-sm animate-pulse">Loading result…</div>
+      </div>
+    );
+  }
+
+  if (fetchState === 'signed-out') {
+    return (
+      <div className="exam-surface flex flex-col items-center justify-center min-h-screen gap-4">
+        <p className="text-slate-600 font-semibold">Sign in to view this result.</p>
+        <Link href="/tre4/history" className="btn-secondary text-sm">← Back to History</Link>
       </div>
     );
   }
@@ -261,10 +254,8 @@ export default function HistoricalResultPage({ params }: PageProps) {
     );
   }
 
-  // Static-content test (for static tests). DB tests are covered by dynamicQuestions.
-  const staticTest = Object.values(tre4TestsBySlug).find((t) => t.id === attempt.testId);
   const questionMap = new Map<string, Question>(
-    (staticTest?.questions ?? dynamicQuestions).map((q) => [q.id, q])
+    dynamicQuestions.map((q) => [q.id, q])
   );
 
   const answers = attempt.answers as AnswerSnapshot[];

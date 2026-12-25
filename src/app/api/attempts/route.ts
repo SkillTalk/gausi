@@ -1,27 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getTestById } from '@/lib/test-provider';
-import type { OptionKey, AnswerSnapshot, CategoryResult, ExamTest } from '@/types/exam';
+import { getTestById, getTestForOwnerReview } from '@/lib/test-provider';
+import { isStudentSession, requireStudent } from '@/lib/student/auth';
+import { isNullableValidOption, recalculate } from '@/lib/exam/server-score';
+import type { OptionKey, Question } from '@/types/exam';
 
 export const runtime = 'nodejs';
 
-// ─── Shared validation helpers ────────────────────────────────────────────────
-
-const VALID_OPTIONS = new Set(['A', 'B', 'C', 'D', 'E']);
-
-function isValidOption(v: unknown): v is OptionKey {
-  return typeof v === 'string' && VALID_OPTIONS.has(v);
-}
-
-function isNullableValidOption(v: unknown): v is OptionKey | null {
-  return v === null || isValidOption(v);
-}
-
-// ─── Server-side score recalculation ─────────────────────────────────────────
-// Mirrors calculateResult() from src/lib/exam/scoring.ts
-// Runs on server using static test data + examConfig as source of truth.
-
-type ServerResult = {
+function attemptReview(attempt: {
+  id: string;
   score: number;
   maxScore: number;
   correct: number;
@@ -32,106 +19,36 @@ type ServerResult = {
   accuracy: number;
   percentage: number;
   timeUsedSeconds: number;
-  answers: AnswerSnapshot[];
-  topicBreakdown: CategoryResult[];
-};
-
-function recalculate(
-  test: ExamTest,
-  rawAnswers: Record<string, OptionKey | null>,
-  startedAt: Date,
-  submittedAt: Date
-): ServerResult | { error: string } {
-
-  const { config, questions } = test;
-  const { marks } = config;
-
-  // Validate all provided question IDs exist in this test
-  const knownIds = new Set(questions.map((q) => q.id));
-  for (const qid of Object.keys(rawAnswers)) {
-    if (!knownIds.has(qid)) return { error: `Unknown questionId: ${qid}` };
-  }
-
-  const answers: AnswerSnapshot[] = questions.map((q) => {
-    const selected = rawAnswers[q.id] ?? null;
-
-    let status: AnswerSnapshot['status'];
-    let marksAwarded: number;
-
-    if (selected === null) {
-      status = 'unanswered';
-      marksAwarded = marks.unanswered;
-    } else if (selected === 'E') {
-      status = 'optionE';
-      marksAwarded = marks.optionE;
-    } else if (selected === q.correctOption) {
-      status = 'correct';
-      marksAwarded = marks.correct;
-    } else {
-      status = 'wrong';
-      marksAwarded = marks.wrong;
-    }
-
-    return {
-      questionId: q.id,
-      selectedOption: selected,
-      correctOption: q.correctOption,
-      status,
-      marksAwarded,
-    };
-  });
-
-  const correct = answers.filter((a) => a.status === 'correct').length;
-  const wrong = answers.filter((a) => a.status === 'wrong').length;
-  const optionE = answers.filter((a) => a.status === 'optionE').length;
-  const unanswered = answers.filter((a) => a.status === 'unanswered').length;
-  const attempted = correct + wrong + optionE;
-
-  const rawScore = answers.reduce((s, a) => s + a.marksAwarded, 0);
-  const score = Math.round(rawScore * 100) / 100;
-  const maxScore = config.totalQuestions * marks.correct;
-  const accuracy = attempted > 0 ? Math.round((correct / attempted) * 1000) / 10 : 0;
-  const percentage = Math.round((score / maxScore) * 1000) / 10;
-
-  // Duration cap — same logic as client
-  const durationMs = config.durationMinutes * 60 * 1000;
-  const elapsedMs = submittedAt.getTime() - startedAt.getTime();
-  const timeUsedSeconds = Math.round(Math.min(elapsedMs, durationMs) / 1000);
-
-  // Category breakdown
-  const catMap = new Map<string, CategoryResult>();
-  for (const a of answers) {
-    const cat = (questions.find((q) => q.id === a.questionId)?.category) ?? 'General';
-    if (!catMap.has(cat)) {
-      catMap.set(cat, { category: cat, total: 0, correct: 0, wrong: 0, optionE: 0, unanswered: 0 });
-    }
-    const c = catMap.get(cat)!;
-    c.total++;
-    if (a.status === 'correct') c.correct++;
-    else if (a.status === 'wrong') c.wrong++;
-    else if (a.status === 'optionE') c.optionE++;
-    else c.unanswered++;
-  }
-
+  answers: unknown;
+  topicBreakdown: unknown;
+}, questions: Question[], attemptNumber: number) {
   return {
-    score,
-    maxScore,
-    correct,
-    wrong,
-    optionE,
-    unanswered,
-    attempted,
-    accuracy,
-    percentage,
-    timeUsedSeconds,
-    answers,
-    topicBreakdown: Array.from(catMap.values()),
+    id: attempt.id,
+    attemptNumber,
+    result: {
+      score: attempt.score,
+      maxScore: attempt.maxScore,
+      correct: attempt.correct,
+      wrong: attempt.wrong,
+      optionE: attempt.optionE,
+      unanswered: attempt.unanswered,
+      attempted: attempt.attempted,
+      accuracy: attempt.accuracy,
+      percentage: attempt.percentage,
+      timeUsedSeconds: attempt.timeUsedSeconds,
+      answers: attempt.answers,
+      topicBreakdown: attempt.topicBreakdown,
+    },
+    questions,
   };
 }
 
 // ─── POST /api/attempts ───────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
+  const student = await requireStudent(req);
+  if (!isStudentSession(student)) return student;
+
   const contentLength = req.headers.get('content-length');
   if (contentLength && parseInt(contentLength, 10) > 32_768) {
     return NextResponse.json({ error: 'Request too large' }, { status: 413 });
@@ -151,16 +68,13 @@ export async function POST(req: NextRequest) {
   const b = body as Record<string, unknown>;
 
   // Required field checks
-  const required = ['userId', 'testId', 'testSlug', 'language', 'startedAt', 'submittedAt', 'submissionReason', 'answers', 'idempotencyKey'];
+  const required = ['testId', 'testSlug', 'language', 'startedAt', 'submittedAt', 'submissionReason', 'answers', 'idempotencyKey'];
   for (const field of required) {
     if (!(field in b)) {
       return NextResponse.json({ error: `Missing field: ${field}` }, { status: 400 });
     }
   }
 
-  if (typeof b.userId !== 'string' || !b.userId) {
-    return NextResponse.json({ error: 'Invalid userId' }, { status: 400 });
-  }
   if (typeof b.testId !== 'string' || !b.testId) {
     return NextResponse.json({ error: 'Invalid testId' }, { status: 400 });
   }
@@ -199,23 +113,28 @@ export async function POST(req: NextRequest) {
   const cleanAnswers = answersMap as Record<string, OptionKey | null>;
 
   // Run all independent DB reads in parallel — saves ~1-2 Neon round-trips per submit.
-  const [user, test, existing] = await Promise.all([
-    db.user.findUnique({ where: { id: b.userId as string }, select: { id: true } }),
+  const [test, existing] = await Promise.all([
     getTestById(b.testId as string),
     db.testAttempt.findUnique({ where: { idempotencyKey: b.idempotencyKey as string } }),
   ]);
 
-  if (!user) {
-    return NextResponse.json({ error: 'User not found' }, { status: 404 });
-  }
   if (!test) {
     return NextResponse.json({ error: 'Test not found' }, { status: 404 });
   }
 
-  // Idempotency: if same key exists, return the existing attempt (no duplicate).
-  // Check happens after validation so we don't short-circuit on a bad request.
+  // Same key from this student returns the saved review. Another student's key is rejected.
   if (existing) {
-    return NextResponse.json({ id: existing.id, idempotent: true }, { status: 200 });
+    if (existing.userId !== student.userId) {
+      return NextResponse.json({ error: 'Invalid idempotencyKey' }, { status: 409 });
+    }
+    const reviewTest = await getTestForOwnerReview(existing.testSlug);
+    const attemptNumber = await db.testAttempt.count({
+      where: { userId: student.userId, testId: existing.testId },
+    });
+    return NextResponse.json(
+      attemptReview(existing, reviewTest?.questions ?? [], attemptNumber),
+      { status: 200 },
+    );
   }
 
   // Server-side score recalculation
@@ -231,7 +150,7 @@ export async function POST(req: NextRequest) {
 
     const attempt = await db.testAttempt.create({
       data: {
-        userId: b.userId,
+        userId: student.userId,
         testId: test.id,
         testSlug: test.slug,
         testTitle: test.title,
@@ -255,34 +174,35 @@ export async function POST(req: NextRequest) {
         topicBreakdown: result.topicBreakdown,
         idempotencyKey: b.idempotencyKey as string,
       },
-      select: { id: true },
     });
 
-    // Count total attempts by this user on this test (includes the one just created).
-    // This gives us the 1-based attemptNumber without a second DB round-trip on the
-    // ordered list; uses the composite index (userId, testId).
     const attemptNumber = await db.testAttempt.count({
-      where: { userId: b.userId, testId: test.id },
+      where: { userId: student.userId, testId: test.id },
     });
 
-    return NextResponse.json({ id: attempt.id, attemptNumber }, { status: 201 });
+    return NextResponse.json(
+      attemptReview(
+        { ...attempt, answers: result.answers, topicBreakdown: result.topicBreakdown },
+        test.questions,
+        attemptNumber,
+      ),
+      { status: 201 },
+    );
   } catch (err) {
     console.error('[POST /api/attempts] DB error', err instanceof Error ? err.message : err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
-// ─── GET /api/attempts?userId=... ─────────────────────────────────────────────
+// ─── GET /api/attempts ────────────────────────────────────────────────────────
+// Lists the signed-in student's attempts. The user id comes from the session cookie.
 
-// Maximum and default row counts for the attempts list endpoint.
 const ATTEMPTS_MAX_LIMIT = 200;
 const ATTEMPTS_DEFAULT_LIMIT = 50;
 
 export async function GET(req: NextRequest) {
-  const userId = req.nextUrl.searchParams.get('userId');
-  if (!userId || typeof userId !== 'string') {
-    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
-  }
+  const student = await requireStudent(req);
+  if (!isStudentSession(student)) return student;
 
   // Optional ?limit=N — prevents unbounded DB reads for users with large histories.
   const limitParam = req.nextUrl.searchParams.get('limit');
@@ -292,7 +212,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const rows = await db.testAttempt.findMany({
-      where: { userId },
+      where: { userId: student.userId },
       orderBy: { submittedAt: 'desc' },
       take: limit,
       select: {

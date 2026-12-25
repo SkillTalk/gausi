@@ -14,9 +14,7 @@ import {
   setLanguage,
   submitSession,
 } from '@/lib/exam/session';
-import { calculateResult } from '@/lib/exam/scoring';
 import { isExpired } from '@/lib/exam/timer';
-import { addAttempt } from '@/lib/exam/history';
 import {
   savePendingAttempt,
   clearPendingAttempt,
@@ -31,8 +29,6 @@ import { ExamNavBar } from '@/components/exam/ExamNavBar';
 import { SubmitConfirmModal } from '@/components/exam/SubmitConfirmModal';
 
 type PageProps = { params: { testSlug: string } };
-
-const RESULT_KEY = 'exam-result-';
 
 export default function TestPage({ params }: PageProps) {
   const { testSlug } = params;
@@ -73,11 +69,10 @@ export default function TestPage({ params }: PageProps) {
     (submitted: ExamSession, reason: 'manual' | 'timeout'): void => {
       if (!test) return;
       const identity = readIdentity();
-      if (!identity) return; // guest — no server save
 
       const pending: PendingSubmission = {
         idempotencyKey: generateIdempotencyKey(),
-        userId: identity.userId,
+        userId: identity?.userId,
         testId: test.id,
         testSlug: test.slug,
         testTitle: test.title,
@@ -107,9 +102,6 @@ export default function TestPage({ params }: PageProps) {
       const submitted = submitSession(s);
       saveSession(submitted);
       if (test) {
-        const result = calculateResult(test, submitted);
-        localStorage.setItem(RESULT_KEY + test.id, JSON.stringify(result));
-        addAttempt(test, result);
         buildAndStorePending(submitted, 'timeout');
       }
       router.replace(`/tre4/${testSlug}/result`);
@@ -187,9 +179,6 @@ export default function TestPage({ params }: PageProps) {
     if (!session || !test) return;
     const submitted = submitSession(session);
     saveSession(submitted);
-    const result = calculateResult(test, submitted);
-    localStorage.setItem(RESULT_KEY + test.id, JSON.stringify(result));
-    addAttempt(test, result);
 
     // Clear any old pending attempt before storing the new one
     clearPendingAttempt();

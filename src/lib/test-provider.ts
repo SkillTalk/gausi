@@ -154,6 +154,25 @@ export async function getTestById(testId: string): Promise<ExamTest | null> {
   return dbTestToExamTest(row);
 }
 
+/**
+ * Full paper, including the answer key, for a student who already submitted it.
+ * Published papers and archived papers are included. Drafts are not.
+ */
+export async function getTestForOwnerReview(slug: string): Promise<ExamTest | null> {
+  const staticTest = tre4TestsBySlug[slug];
+  if (staticTest) return staticTest;
+
+  const row = await db.generatedTest.findFirst({
+    where: { slug, status: { in: ['PUBLISHED', 'ARCHIVED'] } },
+    include: {
+      questions: { orderBy: { order: 'asc' } },
+    },
+  });
+
+  if (!row) return null;
+  return dbTestToExamTest(row);
+}
+
 // ─── Get all PUBLISHED DB tests (for daily/category listing) ─────────────────
 export type PublishedTestSummary = {
   id: string;

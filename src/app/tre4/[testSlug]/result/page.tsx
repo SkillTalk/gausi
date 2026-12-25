@@ -3,29 +3,111 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useTest } from '@/hooks/useTest';
-import type { ExamResult, Lang, PendingSubmission } from '@/types/exam';
+import type {
+  AnswerSnapshot,
+  CategoryResult,
+  ExamResult,
+  Lang,
+  PendingSubmission,
+  Question,
+  QuestionResult,
+} from '@/types/exam';
 import { ResultSummary } from '@/components/exam/ResultSummary';
 import { TopicBreakdown } from '@/components/exam/TopicBreakdown';
 import { WrongAnswerReview } from '@/components/exam/WrongAnswerReview';
 import { AllAnswerReview } from '@/components/exam/AllAnswerReview';
 import { LanguageSelector } from '@/components/exam/LanguageSelector';
 import { loadPendingAttempt, clearPendingAttempt } from '@/lib/exam/pending-attempt';
+import { addAttempt } from '@/lib/exam/history';
 
 type PageProps = { params: { testSlug: string } };
 
-const RESULT_KEY = 'exam-result-';
+type SaveStatus = 'saving' | 'saved' | 'failed' | 'guest';
 
-type SaveStatus = 'saving' | 'saved' | 'failed' | 'no-identity';
+type AttemptReviewResponse = {
+  id: string;
+  attemptNumber: number;
+  result: {
+    score: number;
+    maxScore: number;
+    correct: number;
+    wrong: number;
+    optionE: number;
+    unanswered: number;
+    attempted: number;
+    accuracy: number;
+    percentage: number;
+    timeUsedSeconds: number;
+    answers: AnswerSnapshot[];
+    topicBreakdown: CategoryResult[] | null;
+  };
+  questions: Question[];
+};
 
-type AttemptSaveResult = { id: string; attemptNumber: number };
+type GuestScoreResponse = {
+  result: {
+    score: number;
+    maxScore: number;
+    correct: number;
+    wrong: number;
+    optionE: number;
+    unanswered: number;
+    attempted: number;
+    accuracy: number;
+    timeUsedSeconds: number;
+    topicBreakdown: CategoryResult[];
+    answers: Array<{
+      questionId: string;
+      selectedOption: AnswerSnapshot['selectedOption'];
+      status: AnswerSnapshot['status'];
+      marksAwarded: number;
+    }>;
+  };
+};
 
-async function postAttempt(pending: PendingSubmission): Promise<AttemptSaveResult | null> {
+function toExamResult(
+  testId: string,
+  language: Lang,
+  durationMinutes: number,
+  payload: AttemptReviewResponse['result'] | GuestScoreResponse['result'],
+  includeKey: boolean,
+): ExamResult {
+  const questions: QuestionResult[] = payload.answers.map((a) => ({
+    questionId: a.questionId,
+    selectedOption: a.selectedOption,
+    correctOption: includeKey && 'correctOption' in a ? a.correctOption : 'A',
+    status: a.status,
+    marksAwarded: a.marksAwarded,
+    markedForReview: false,
+    category: 'General',
+  }));
+
+  return {
+    sessionId: `${testId}-${Date.now()}`,
+    testId,
+    language,
+    score: payload.score,
+    maxScore: payload.maxScore,
+    correct: payload.correct,
+    wrong: payload.wrong,
+    optionE: payload.optionE,
+    unanswered: payload.unanswered,
+    attempted: payload.attempted,
+    accuracy: payload.accuracy,
+    timeUsedMs: payload.timeUsedSeconds * 1000,
+    totalTimeMs: durationMinutes * 60 * 1000,
+    questions,
+    categoryResults: payload.topicBreakdown ?? [],
+    completedAt: Date.now(),
+  };
+}
+
+async function postAttempt(pending: PendingSubmission): Promise<AttemptReviewResponse | null> {
   try {
     const res = await fetch('/api/attempts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        userId: pending.userId,
         testId: pending.testId,
         testSlug: pending.testSlug,
         language: pending.language,
@@ -37,9 +119,26 @@ async function postAttempt(pending: PendingSubmission): Promise<AttemptSaveResul
       }),
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as { id: string; attemptNumber?: number };
-    if (!data.id) return null;
-    return { id: data.id, attemptNumber: data.attemptNumber ?? 1 };
+    return (await res.json()) as AttemptReviewResponse;
+  } catch {
+    return null;
+  }
+}
+
+async function postGuestScore(pending: PendingSubmission): Promise<GuestScoreResponse | null> {
+  try {
+    const res = await fetch('/api/score', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        testId: pending.testId,
+        startedAt: new Date(pending.startedAt).toISOString(),
+        submittedAt: new Date(pending.submittedAt).toISOString(),
+        answers: pending.answers,
+      }),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as GuestScoreResponse;
   } catch {
     return null;
   }
@@ -49,6 +148,7 @@ export default function ResultPage({ params }: PageProps) {
   const { testSlug } = params;
   const { test, loading: testLoading } = useTest(testSlug);
   const [result, setResult] = useState<ExamResult | null>(null);
+  const [reviewQuestions, setReviewQuestions] = useState<Question[]>([]);
   const [lang, setLang] = useState<Lang>('hi');
   const [showReview, setShowReview] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -56,56 +156,99 @@ export default function ResultPage({ params }: PageProps) {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [attemptNumber, setAttemptNumber] = useState<number | null>(null);
   const [pendingAttempt, setPendingAttempt] = useState<PendingSubmission | null>(null);
+  const [scoreError, setScoreError] = useState(false);
   const hasAiKey = Boolean(process.env.NEXT_PUBLIC_AI_EXPLAIN_ENABLED);
+
+  const applySignedInReview = useCallback((pending: PendingSubmission, saved: AttemptReviewResponse, durationMinutes: number, date: string, title: string) => {
+    const examResult = toExamResult(
+      pending.testId,
+      pending.language === 'en' ? 'en' : 'hi',
+      durationMinutes,
+      saved.result,
+      true,
+    );
+    setResult(examResult);
+    setReviewQuestions(saved.questions);
+    setAttemptId(saved.id);
+    setAttemptNumber(saved.attemptNumber);
+    setSaveStatus('saved');
+    addAttempt({ id: pending.testId, title, date }, examResult);
+    clearPendingAttempt();
+  }, []);
 
   useEffect(() => {
     if (!test) return;
-    try {
-      const raw = localStorage.getItem(RESULT_KEY + test.id);
-      if (raw) setResult(JSON.parse(raw) as ExamResult);
-    } catch {
-      // no result
-    }
 
     const pending = loadPendingAttempt();
     setPendingAttempt(pending);
-
-    if (!pending) {
-      setSaveStatus('no-identity');
+    if (!pending || pending.testSlug !== testSlug) {
+      setScoreError(true);
       return;
     }
 
     setSaveStatus('saving');
-    postAttempt(pending).then((saved) => {
-      if (saved) {
-        setAttemptId(saved.id);
-        setAttemptNumber(saved.attemptNumber);
-        setSaveStatus('saved');
-        clearPendingAttempt();
-      } else {
+    void (async () => {
+      const sessionRes = await fetch('/api/auth/session');
+      const sessionData = sessionRes.ok
+        ? ((await sessionRes.json()) as { user?: { userId: string } | null })
+        : { user: null };
+
+      if (sessionData.user) {
+        const saved = await postAttempt(pending);
+        if (saved) {
+          applySignedInReview(pending, saved, test.config.durationMinutes, test.date, test.title);
+          return;
+        }
+        const scored = await postGuestScore(pending);
+        if (scored) {
+          const examResult = toExamResult(
+            pending.testId,
+            pending.language === 'en' ? 'en' : 'hi',
+            test.config.durationMinutes,
+            scored.result,
+            false,
+          );
+          setResult(examResult);
+        }
         setSaveStatus('failed');
+        return;
       }
-    });
-  }, [test]);
+
+      const scored = await postGuestScore(pending);
+      if (!scored) {
+        setScoreError(true);
+        setSaveStatus('failed');
+        return;
+      }
+      const examResult = toExamResult(
+        pending.testId,
+        pending.language === 'en' ? 'en' : 'hi',
+        test.config.durationMinutes,
+        scored.result,
+        false,
+      );
+      setResult(examResult);
+      setSaveStatus('guest');
+      addAttempt({ id: pending.testId, title: test.title, date: test.date }, examResult);
+      clearPendingAttempt();
+    })();
+  }, [test, testSlug, applySignedInReview]);
 
   const handleRetrySave = useCallback(async () => {
-    if (!pendingAttempt) return;
+    if (!pendingAttempt || !test) return;
     setSaveStatus('saving');
     const saved = await postAttempt(pendingAttempt);
     if (saved) {
-      setAttemptId(saved.id);
-      setAttemptNumber(saved.attemptNumber);
-      setSaveStatus('saved');
-      clearPendingAttempt();
+      applySignedInReview(pendingAttempt, saved, test.config.durationMinutes, test.date, test.title);
     } else {
       setSaveStatus('failed');
     }
-  }, [pendingAttempt]);
+  }, [pendingAttempt, test, applySignedInReview]);
 
-  if (testLoading) {
+  if (testLoading || saveStatus === 'saving') {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
-        <div className="text-slate-400 text-sm">Loading…</div>
+        <div className="text-slate-400 text-sm">Scoring your test…</div>
       </div>
     );
   }
@@ -118,7 +261,7 @@ export default function ResultPage({ params }: PageProps) {
     );
   }
 
-  if (!result) {
+  if (scoreError || !result) {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
         <p className="text-slate-500">Result not found. Please complete a test first.</p>
@@ -126,6 +269,7 @@ export default function ResultPage({ params }: PageProps) {
     );
   }
 
+  const canReview = reviewQuestions.length > 0;
   const wrongCount = result.questions.filter(
     (q) => q.status === 'wrong' || q.status === 'optionE' || q.status === 'unanswered'
   ).length;
@@ -149,12 +293,6 @@ export default function ResultPage({ params }: PageProps) {
           </div>
         </div>
 
-        {/* DB save status banner */}
-        {saveStatus === 'saving' && (
-          <div className="mb-4 rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-700 flex items-center gap-2">
-            <span className="animate-pulse">●</span> Saving result to your history…
-          </div>
-        )}
         {saveStatus === 'saved' && (
           <div className="mb-4 rounded-xl bg-green-50 border border-green-100 px-4 py-3 text-sm text-green-700 flex items-center justify-between gap-2">
             <span>✓ Result saved to your history.</span>
@@ -173,6 +311,12 @@ export default function ResultPage({ params }: PageProps) {
             </button>
           </div>
         )}
+        {saveStatus === 'guest' && (
+          <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-700">
+            Sign in with your email to save this result and review the answers.{' '}
+            <Link href="/tre4/history" className="underline font-semibold">Sign in →</Link>
+          </div>
+        )}
 
         <ResultSummary result={result} />
 
@@ -180,52 +324,55 @@ export default function ResultPage({ params }: PageProps) {
           <TopicBreakdown categoryResults={result.categoryResults} />
         </div>
 
-        <div className="mt-6 card p-4 flex items-center justify-between gap-4">
-          <span className="text-sm text-slate-600 font-medium">Review language:</span>
-          <LanguageSelector selected={lang} onChange={setLang} />
-        </div>
+        {canReview && (
+          <>
+            <div className="mt-6 card p-4 flex items-center justify-between gap-4">
+              <span className="text-sm text-slate-600 font-medium">Review language:</span>
+              <LanguageSelector selected={lang} onChange={setLang} />
+            </div>
 
-        {wrongCount > 0 && (
-          <div className="mt-6">
-            <button
-              onClick={() => setShowReview((v) => !v)}
-              className="btn-secondary w-full py-3"
-            >
-              {showReview ? 'Hide' : 'View'} Wrong Answers ({wrongCount})
-            </button>
+            {wrongCount > 0 && (
+              <div className="mt-6">
+                <button
+                  onClick={() => setShowReview((v) => !v)}
+                  className="btn-secondary w-full py-3"
+                >
+                  {showReview ? 'Hide' : 'View'} Wrong Answers ({wrongCount})
+                </button>
 
-            {showReview && (
-              <div className="mt-4">
-                <WrongAnswerReview
-                  result={result}
-                  questions={test.questions}
-                  lang={lang}
-                  hasAiKey={hasAiKey}
-                />
+                {showReview && (
+                  <div className="mt-4">
+                    <WrongAnswerReview
+                      result={result}
+                      questions={reviewQuestions}
+                      lang={lang}
+                      hasAiKey={hasAiKey}
+                    />
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
 
-        {/* View all answers */}
-        <div className="mt-6">
-          <button
-            onClick={() => setShowAll((v) => !v)}
-            className="btn-secondary w-full py-3"
-          >
-            {showAll ? 'Hide' : 'View'} All Answers ({result.questions.length})
-          </button>
+            <div className="mt-6">
+              <button
+                onClick={() => setShowAll((v) => !v)}
+                className="btn-secondary w-full py-3"
+              >
+                {showAll ? 'Hide' : 'View'} All Answers ({result.questions.length})
+              </button>
 
-          {showAll && (
-            <div className="mt-4">
-              <AllAnswerReview
-                result={result}
-                questions={test.questions}
-                lang={lang}
-              />
+              {showAll && (
+                <div className="mt-4">
+                  <AllAnswerReview
+                    result={result}
+                    questions={reviewQuestions}
+                    lang={lang}
+                  />
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
 
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
           <Link href={`/tre4/${testSlug}/instructions`} className="btn-primary flex-1 text-center">

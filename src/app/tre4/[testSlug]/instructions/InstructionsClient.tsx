@@ -99,7 +99,7 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
               >
                 skip for now
               </button>{' '}
-              — your result won&apos;t be saved to your history.
+              — you will see your score, but it won&apos;t be saved and answers stay hidden.
             </p>
           </div>
         )}

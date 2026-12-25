@@ -1,41 +1,30 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { tre4TestsBySlug } from '@/content/exams/tre4/tests';
-import type { ExamTest } from '@/types/exam';
+import type { PublicExamTest } from '@/lib/exam/public-test';
 
 type UseTestResult = {
-  test: ExamTest | null;
-  /** true while fetching a DB test; always false for static tests (resolved synchronously) */
+  test: PublicExamTest | null;
   loading: boolean;
 };
 
 /**
- * Resolve a test by its slug.
- *
- * 1. Checks the static test registry first (zero latency, no network).
- * 2. If not found, fetches from GET /api/tests/[slug] which serves PUBLISHED DB tests.
- *
- * Only PUBLISHED DB tests are visible to students.
+ * Load a paper for the exam UI.
+ * Always fetches GET /api/tests/[slug], which omits the answer key.
  */
 export function useTest(testSlug: string): UseTestResult {
-  // Static tests resolve synchronously — no loading state needed
-  const staticTest = tre4TestsBySlug[testSlug] ?? null;
-
-  const [dbTest, setDbTest] = useState<ExamTest | null>(null);
-  const [loading, setLoading] = useState(!staticTest); // only load if static missed
+  const [test, setTest] = useState<PublicExamTest | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (staticTest) return; // static test found — no API call needed
-
     let cancelled = false;
     setLoading(true);
 
     fetch(`/api/tests/${testSlug}`)
-      .then((r) => r.json() as Promise<{ test?: ExamTest | null }>)
+      .then((r) => r.json() as Promise<{ test?: PublicExamTest | null }>)
       .then((d) => {
         if (!cancelled) {
-          setDbTest(d.test ?? null);
+          setTest(d.test ?? null);
           setLoading(false);
         }
       })
@@ -46,10 +35,7 @@ export function useTest(testSlug: string): UseTestResult {
     return () => {
       cancelled = true;
     };
-  }, [testSlug, staticTest]);
+  }, [testSlug]);
 
-  return {
-    test: staticTest ?? dbTest,
-    loading,
-  };
+  return { test, loading };
 }

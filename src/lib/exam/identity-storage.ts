@@ -1,7 +1,7 @@
 /**
- * Thin read-only accessor for the localStorage user identity.
- * Importable from server-neutral contexts (does typeof window guard).
- * Write operations go through useUser hook (client only).
+ * Thin read-only accessor for the cached student identity.
+ * The source of truth is the HttpOnly session cookie; this cache is display-only.
+ * Write operations go through the useUser hook (client only).
  */
 
 import type { UserIdentity } from '@/types/exam';

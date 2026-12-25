@@ -68,7 +68,7 @@ function ReviewCard({
   const t = question[lang];
 
   const handleSaveRevision = () => {
-    addToRevision(question.id, testId, item.selectedOption, item.correctOption, item.status === 'wrong' ? 'wrong' : 'optionE');
+    addToRevision(question.id, testId, item.selectedOption, item.correctOption, item.status === 'wrong' ? 'wrong' : 'optionE', question);
     setSaved(true);
   };
 

@@ -170,9 +170,12 @@ export type RevisionQuestion = {
   reason: 'wrong' | 'optionE' | 'manual';
   selectedOption: OptionKey | null;
   correctOption: CorrectOptionKey;
+  category?: string;
+  hi?: QuestionTranslation;
+  en?: QuestionTranslation;
 };
 
-// ─── User Identity (localStorage — lightweight, no auth token) ─────────────
+// ─── User Identity (verified student session) ─────────────────────────────
 export type UserIdentity = {
   userId: string;
   email: string;
@@ -219,7 +222,7 @@ export type DbAttempt = {
 // ─── Pending Submission (localStorage retry state) ────────────────────────────
 export type PendingSubmission = {
   idempotencyKey: string;
-  userId: string;
+  userId?: string;
   testId: string;
   testSlug: string;
   testTitle: string;

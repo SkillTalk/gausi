@@ -11,7 +11,7 @@ export default function PrivacyPage() {
     <section className="container pt-10">
       <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
       <div className="prose mt-6 max-w-3xl">
-        <p>We value your privacy. We collect the email address you use to sign in, and the test attempts you save after verifying that email with a one-time code.</p>
+        <p>We value your privacy. We collect the email address you enter to save test history, and the test attempts linked to that email.</p>
         <h3>Data Usage</h3>
         <p>We use your information to respond to your inquiries and provide our services. We do not sell your data.</p>
         <h3>Analytics</h3>

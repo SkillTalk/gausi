@@ -1,7 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
-import { isStudentSession, requireStudent } from '@/lib/student/auth';
-import { explainDailyLimit, explainDayKey } from '@/lib/student/explain-quota';
+import { NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
 
@@ -15,10 +12,7 @@ type RequestBody = {
   language?: 'hi' | 'en';
 };
 
-export async function POST(request: NextRequest) {
-  const student = await requireStudent(request);
-  if (!isStudentSession(student)) return student;
-
+export async function POST(request: Request) {
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {
@@ -45,20 +39,6 @@ export async function POST(request: NextRequest) {
   }
   if (question.length > MAX_QUESTION_LENGTH || correctAnswer.length > MAX_ANSWER_LENGTH) {
     return NextResponse.json({ error: 'Input too long.' }, { status: 400 });
-  }
-
-  const dayKey = explainDayKey();
-  const limit = explainDailyLimit();
-  const usage = await db.aiExplainUsage.upsert({
-    where: { userId_dayKey: { userId: student.userId, dayKey } },
-    update: { count: { increment: 1 } },
-    create: { userId: student.userId, dayKey, count: 1 },
-  });
-  if (usage.count > limit) {
-    return NextResponse.json(
-      { error: 'Daily explanation limit reached. Try again tomorrow.' },
-      { status: 429 },
-    );
   }
 
   const lang = language === 'hi' ? 'Hindi' : 'English';

@@ -1,6 +1,5 @@
 /**
- * Thin read-only accessor for the cached student identity.
- * The source of truth is the HttpOnly session cookie; this cache is display-only.
+ * Thin read-only accessor for the email-only student identity in localStorage.
  * Write operations go through the useUser hook (client only).
  */
 

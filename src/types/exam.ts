@@ -175,7 +175,7 @@ export type RevisionQuestion = {
   en?: QuestionTranslation;
 };
 
-// ─── User Identity (verified student session) ─────────────────────────────
+// ─── User Identity (email-only, stored in localStorage) ────────────────────
 export type UserIdentity = {
   userId: string;
   email: string;

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getTestById, getTestForOwnerReview } from '@/lib/test-provider';
-import { isStudentSession, requireStudent } from '@/lib/student/auth';
 import { isNullableValidOption, recalculate } from '@/lib/exam/server-score';
 import type { OptionKey, Question } from '@/types/exam';
 
@@ -46,9 +45,6 @@ function attemptReview(attempt: {
 // ─── POST /api/attempts ───────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
-  const student = await requireStudent(req);
-  if (!isStudentSession(student)) return student;
-
   const contentLength = req.headers.get('content-length');
   if (contentLength && parseInt(contentLength, 10) > 32_768) {
     return NextResponse.json({ error: 'Request too large' }, { status: 413 });
@@ -68,13 +64,16 @@ export async function POST(req: NextRequest) {
   const b = body as Record<string, unknown>;
 
   // Required field checks
-  const required = ['testId', 'testSlug', 'language', 'startedAt', 'submittedAt', 'submissionReason', 'answers', 'idempotencyKey'];
+  const required = ['userId', 'testId', 'testSlug', 'language', 'startedAt', 'submittedAt', 'submissionReason', 'answers', 'idempotencyKey'];
   for (const field of required) {
     if (!(field in b)) {
       return NextResponse.json({ error: `Missing field: ${field}` }, { status: 400 });
     }
   }
 
+  if (typeof b.userId !== 'string' || !b.userId) {
+    return NextResponse.json({ error: 'Invalid userId' }, { status: 400 });
+  }
   if (typeof b.testId !== 'string' || !b.testId) {
     return NextResponse.json({ error: 'Invalid testId' }, { status: 400 });
   }
@@ -113,23 +112,26 @@ export async function POST(req: NextRequest) {
   const cleanAnswers = answersMap as Record<string, OptionKey | null>;
 
   // Run all independent DB reads in parallel — saves ~1-2 Neon round-trips per submit.
-  const [test, existing] = await Promise.all([
+  const [user, test, existing] = await Promise.all([
+    db.user.findUnique({ where: { id: b.userId as string }, select: { id: true } }),
     getTestById(b.testId as string),
     db.testAttempt.findUnique({ where: { idempotencyKey: b.idempotencyKey as string } }),
   ]);
 
+  if (!user) {
+    return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  }
   if (!test) {
     return NextResponse.json({ error: 'Test not found' }, { status: 404 });
   }
 
-  // Same key from this student returns the saved review. Another student's key is rejected.
   if (existing) {
-    if (existing.userId !== student.userId) {
+    if (existing.userId !== b.userId) {
       return NextResponse.json({ error: 'Invalid idempotencyKey' }, { status: 409 });
     }
     const reviewTest = await getTestForOwnerReview(existing.testSlug);
     const attemptNumber = await db.testAttempt.count({
-      where: { userId: student.userId, testId: existing.testId },
+      where: { userId: b.userId as string, testId: existing.testId },
     });
     return NextResponse.json(
       attemptReview(existing, reviewTest?.questions ?? [], attemptNumber),
@@ -150,7 +152,7 @@ export async function POST(req: NextRequest) {
 
     const attempt = await db.testAttempt.create({
       data: {
-        userId: student.userId,
+        userId: b.userId as string,
         testId: test.id,
         testSlug: test.slug,
         testTitle: test.title,
@@ -177,7 +179,7 @@ export async function POST(req: NextRequest) {
     });
 
     const attemptNumber = await db.testAttempt.count({
-      where: { userId: student.userId, testId: test.id },
+      where: { userId: b.userId as string, testId: test.id },
     });
 
     return NextResponse.json(
@@ -195,14 +197,16 @@ export async function POST(req: NextRequest) {
 }
 
 // ─── GET /api/attempts ────────────────────────────────────────────────────────
-// Lists the signed-in student's attempts. The user id comes from the session cookie.
+// Lists attempts for the email-only user id stored by the client.
 
 const ATTEMPTS_MAX_LIMIT = 200;
 const ATTEMPTS_DEFAULT_LIMIT = 50;
 
 export async function GET(req: NextRequest) {
-  const student = await requireStudent(req);
-  if (!isStudentSession(student)) return student;
+  const userId = req.nextUrl.searchParams.get('userId');
+  if (!userId) {
+    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+  }
 
   // Optional ?limit=N — prevents unbounded DB reads for users with large histories.
   const limitParam = req.nextUrl.searchParams.get('limit');
@@ -212,7 +216,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const rows = await db.testAttempt.findMany({
-      where: { userId: student.userId },
+      where: { userId },
       orderBy: { submittedAt: 'desc' },
       take: limit,
       select: {

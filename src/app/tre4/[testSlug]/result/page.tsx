@@ -108,6 +108,7 @@ async function postAttempt(pending: PendingSubmission): Promise<AttemptReviewRes
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        userId: pending.userId,
         testId: pending.testId,
         testSlug: pending.testSlug,
         language: pending.language,
@@ -188,12 +189,7 @@ export default function ResultPage({ params }: PageProps) {
 
     setSaveStatus('saving');
     void (async () => {
-      const sessionRes = await fetch('/api/auth/session');
-      const sessionData = sessionRes.ok
-        ? ((await sessionRes.json()) as { user?: { userId: string } | null })
-        : { user: null };
-
-      if (sessionData.user) {
+      if (pending.userId) {
         const saved = await postAttempt(pending);
         if (saved) {
           applySignedInReview(pending, saved, test.config.durationMinutes, test.date, test.title);
@@ -313,8 +309,8 @@ export default function ResultPage({ params }: PageProps) {
         )}
         {saveStatus === 'guest' && (
           <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-700">
-            Sign in with your email to save this result and review the answers.{' '}
-            <Link href="/tre4/history" className="underline font-semibold">Sign in →</Link>
+            Enter your email before the test to save this result and review the answers.{' '}
+            <Link href="/tre4/history" className="underline font-semibold">Add email →</Link>
           </div>
         )}
 

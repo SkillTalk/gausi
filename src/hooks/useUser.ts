@@ -1,8 +1,6 @@
 /**
- * useUser — verified student session.
- *
- * The session lives in an HttpOnly cookie set after the email code is checked.
- * localStorage is only a display cache of { userId, email }.
+ * useUser — email-only identity in localStorage.
+ * OTP login is implemented but not required until SMTP is configured.
  */
 'use client';
 
@@ -10,6 +8,28 @@ import { useCallback, useEffect, useState } from 'react';
 import type { UserIdentity } from '@/types/exam';
 
 const IDENTITY_KEY = 'gausi:user:v1';
+
+function readIdentity(): UserIdentity | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(IDENTITY_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'userId' in parsed &&
+      'email' in parsed &&
+      typeof (parsed as Record<string, unknown>).userId === 'string' &&
+      typeof (parsed as Record<string, unknown>).email === 'string'
+    ) {
+      return parsed as UserIdentity;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function writeIdentity(identity: UserIdentity): void {
   if (typeof window === 'undefined') return;
@@ -26,29 +46,8 @@ export function useUser() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch('/api/auth/session')
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const data = (await res.json()) as { user?: UserIdentity | null };
-        return data.user ?? null;
-      })
-      .then((user) => {
-        if (cancelled) return;
-        if (user) writeIdentity(user);
-        else clearIdentity();
-        setIdentityState(user);
-        setLoaded(true);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        clearIdentity();
-        setIdentityState(null);
-        setLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
+    setIdentityState(readIdentity());
+    setLoaded(true);
   }, []);
 
   const setIdentity = useCallback((id: UserIdentity) => {
@@ -59,7 +58,6 @@ export function useUser() {
   const clearUser = useCallback(() => {
     clearIdentity();
     setIdentityState(null);
-    void fetch('/api/auth/logout', { method: 'POST' });
   }, []);
 
   return { identity, loaded, setIdentity, clearUser };

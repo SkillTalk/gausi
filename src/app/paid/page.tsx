@@ -5,13 +5,23 @@ import { db } from '@/lib/db';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Paid Subjective Tests',
-  description: 'Paid subjective tests for government exam preparation. ₹9 per test, 30 days access.',
+  title: 'Paid TRE 4 Papers',
+  description: 'Paid BPSC TRE 4 full papers. 150 questions, 150 marks, 150 minutes.',
   alternates: { canonical: '/paid' },
 };
 
 export default async function PaidCatalogPage() {
-  let tests: Array<{
+  let papers: Array<{
+    slug: string;
+    category: string;
+    titleEn: string;
+    pricePaise: number;
+    durationMinutes: number;
+    accessDays: number;
+    totalQuestions: number;
+    paperLevel: string | null;
+  }> = [];
+  let legacy: Array<{
     slug: string;
     subject: string;
     titleEn: string;
@@ -23,7 +33,26 @@ export default async function PaidCatalogPage() {
   }> = [];
 
   try {
-    tests = await db.paidTest.findMany({
+    papers = await db.generatedTest.findMany({
+      where: { status: 'PUBLISHED', isPaid: true },
+      orderBy: { publishedAt: 'desc' },
+      select: {
+        slug: true,
+        category: true,
+        titleEn: true,
+        pricePaise: true,
+        durationMinutes: true,
+        accessDays: true,
+        totalQuestions: true,
+        paperLevel: true,
+      },
+    });
+  } catch {
+    papers = [];
+  }
+
+  try {
+    legacy = await db.paidTest.findMany({
       where: { status: 'PUBLISHED' },
       orderBy: { publishedAt: 'desc' },
       select: {
@@ -38,32 +67,49 @@ export default async function PaidCatalogPage() {
       },
     });
   } catch {
-    tests = [];
+    legacy = [];
   }
 
   return (
     <div className="container py-10 md:py-14 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-extrabold text-slate-900">Paid Subjective Tests</h1>
+      <h1 className="text-2xl font-extrabold text-slate-900">Paid TRE 4 Papers</h1>
       <p className="text-sm text-slate-500 mt-2">
-        Typed answers, AI feedback, and admin review. Each test is ₹9 with 30 days of access.
+        Full papers follow the official pattern: 150 questions, 150 marks, 2 hours 30 minutes.
       </p>
 
-      {tests.length === 0 ? (
+      {papers.length === 0 ? (
         <div className="card p-10 mt-8 text-center text-slate-500">
-          No paid tests are published yet.
+          No paid full papers are published yet.
         </div>
       ) : (
         <div className="mt-8 flex flex-col gap-4">
-          {tests.map((test) => (
-            <Link key={test.slug} href={`/paid/${test.slug}`} className="card p-5 hover:border-brand-200">
-              <div className="text-xs font-semibold text-brand-700">{test.subject}</div>
+          {papers.map((test) => (
+            <Link key={test.slug} href={`/paid/paper/${test.slug}`} className="card p-5 hover:border-brand-200">
+              <div className="text-xs font-semibold text-brand-700">{test.category}</div>
               <h2 className="text-lg font-bold text-slate-900 mt-1">{test.titleEn}</h2>
-              {test.descriptionEn && <p className="text-sm text-slate-600 mt-2">{test.descriptionEn}</p>}
               <p className="text-sm text-slate-500 mt-3">
-                ₹{(test.pricePaise / 100).toFixed(0)} • {test._count.questions} questions • {test.durationMinutes} min • {test.accessDays} days access
+                ₹{(test.pricePaise / 100).toFixed(0)} • {test.totalQuestions} questions • {test.durationMinutes} min • {test.accessDays} days access
               </p>
             </Link>
           ))}
+        </div>
+      )}
+
+      {legacy.length > 0 && (
+        <div className="mt-12">
+          <h2 className="text-lg font-bold text-slate-800">Earlier subjective tests</h2>
+          <div className="mt-4 flex flex-col gap-4">
+            {legacy.map((test) => (
+              <Link key={test.slug} href={`/paid/${test.slug}`} className="card p-5 hover:border-brand-200">
+                <div className="text-xs font-semibold text-brand-700">{test.subject}</div>
+                <h3 className="text-lg font-bold text-slate-900 mt-1">{test.titleEn}</h3>
+                {test.descriptionEn && <p className="text-sm text-slate-600 mt-2">{test.descriptionEn}</p>}
+                <p className="text-sm text-slate-500 mt-3">
+                  ₹{(test.pricePaise / 100).toFixed(0)} • {test._count.questions} questions • {test.durationMinutes} min • {test.accessDays} days access
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
       )}
     </div>

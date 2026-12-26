@@ -9,12 +9,47 @@ export async function getActiveAccess(userId: string, paidTestId: string) {
   return access;
 }
 
+export async function getActiveGeneratedAccess(userId: string, generatedTestId: string) {
+  const access = await db.generatedTestAccess.findUnique({
+    where: { userId_generatedTestId: { userId, generatedTestId } },
+  });
+  if (!access) return null;
+  if (access.expiresAt.getTime() <= Date.now()) return null;
+  return access;
+}
+
 export async function grantPaidAccess(orderId: string): Promise<void> {
   const order = await db.paymentOrder.findUnique({
     where: { id: orderId },
-    include: { paidTest: { select: { accessDays: true } } },
+    include: {
+      paidTest: { select: { accessDays: true } },
+      generatedTest: { select: { accessDays: true } },
+    },
   });
   if (!order || order.status !== 'PAID') return;
+
+  if (order.generatedTestId && order.generatedTest) {
+    const expiresAt = new Date(Date.now() + order.generatedTest.accessDays * 24 * 60 * 60 * 1000);
+    await db.generatedTestAccess.upsert({
+      where: {
+        userId_generatedTestId: { userId: order.userId, generatedTestId: order.generatedTestId },
+      },
+      update: {
+        orderId: order.id,
+        startsAt: new Date(),
+        expiresAt,
+      },
+      create: {
+        userId: order.userId,
+        generatedTestId: order.generatedTestId,
+        orderId: order.id,
+        expiresAt,
+      },
+    });
+    return;
+  }
+
+  if (!order.paidTestId || !order.paidTest) return;
 
   const expiresAt = new Date(Date.now() + order.paidTest.accessDays * 24 * 60 * 60 * 1000);
   await db.paidAccess.upsert({

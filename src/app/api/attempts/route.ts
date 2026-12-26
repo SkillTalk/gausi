@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getTestById, getTestForOwnerReview } from '@/lib/test-provider';
+import { getPublishedGeneratedAccessMeta, requireGeneratedPaperAccess } from '@/lib/paid/generated-access';
 import { isNullableValidOption, recalculate } from '@/lib/exam/server-score';
 import type { OptionKey, Question } from '@/types/exam';
 
@@ -137,6 +138,12 @@ export async function POST(req: NextRequest) {
       attemptReview(existing, reviewTest?.questions ?? [], attemptNumber),
       { status: 200 },
     );
+  }
+
+  const paidMeta = await getPublishedGeneratedAccessMeta({ id: test.id });
+  if (paidMeta?.isPaid) {
+    const denied = await requireGeneratedPaperAccess(req, paidMeta);
+    if (denied) return denied;
   }
 
   // Server-side score recalculation

@@ -57,7 +57,7 @@ export function Footer() {
               <li><Link href="/tre4/topics" className="hover:text-slate-900 transition-colors">Topic-wise Practice</Link></li>
               <li><Link href="/tre4/history" className="hover:text-slate-900 transition-colors">My Attempts</Link></li>
               <li><Link href="/tre4/revision" className="hover:text-slate-900 transition-colors">Revision List</Link></li>
-              <li><Link href="/paid" className="hover:text-slate-900 transition-colors">Paid Subjective Tests</Link></li>
+              <li><Link href="/paid" className="hover:text-slate-900 transition-colors">Paid Tests</Link></li>
             </ul>
           </div>
 

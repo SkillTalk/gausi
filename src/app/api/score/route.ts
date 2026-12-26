@@ -9,6 +9,7 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getTestById } from '@/lib/test-provider';
+import { getPublishedGeneratedAccessMeta, requireGeneratedPaperAccess } from '@/lib/paid/generated-access';
 import {
   isNullableValidOption,
   recalculate,
@@ -62,6 +63,12 @@ export async function POST(req: NextRequest) {
   const test = await getTestById(b.testId);
   if (!test) {
     return NextResponse.json({ error: 'Test not found' }, { status: 404 });
+  }
+
+  const paidMeta = await getPublishedGeneratedAccessMeta({ id: test.id });
+  if (paidMeta?.isPaid) {
+    const denied = await requireGeneratedPaperAccess(req, paidMeta);
+    if (denied) return denied;
   }
 
   const result = recalculate(

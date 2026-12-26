@@ -24,17 +24,17 @@ describe('FULL_SUBJECT_TEST API validation', () => {
   it('FULL_SUBJECT_TEST is the first and default format (contract test)', () => {
     // Contract: absent testFormat defaults to FULL_SUBJECT_TEST (documented behavior).
     // The route handler accepts FULL_SUBJECT_TEST and CUSTOM_PRACTICE only.
-    const VALID_FORMATS = ['FULL_SUBJECT_TEST', 'CUSTOM_PRACTICE'] as const;
-    expect(VALID_FORMATS[0]).toBe('FULL_SUBJECT_TEST');
+    const VALID_FORMATS = ['FULL_PAPER', 'CUSTOM_PRACTICE'] as const;
+    expect(VALID_FORMATS[0]).toBe('FULL_PAPER');
   });
 
   it('CUSTOM_PRACTICE is a valid format (contract test)', () => {
-    const VALID_FORMATS = ['FULL_SUBJECT_TEST', 'CUSTOM_PRACTICE'] as const;
+    const VALID_FORMATS = ['FULL_PAPER', 'CUSTOM_PRACTICE'] as const;
     expect(VALID_FORMATS).toContain('CUSTOM_PRACTICE');
   });
 
   it('FULL_SUBJECT_TEST and CUSTOM_PRACTICE are the only valid formats (contract test)', () => {
-    const VALID_FORMATS = ['FULL_SUBJECT_TEST', 'CUSTOM_PRACTICE'] as const;
+    const VALID_FORMATS = ['FULL_PAPER', 'CUSTOM_PRACTICE'] as const;
     expect(VALID_FORMATS).toHaveLength(2);
   });
 });
@@ -194,13 +194,12 @@ describe('Batch order ranges', () => {
 // ─── 5. Stale GENERATING recovery — logic ────────────────────────────────────
 
 describe('Stale GENERATING recovery — threshold logic', () => {
-  it('8-minute threshold covers maxDuration=300s + retry budget with margin', () => {
-    // maxDuration = 300s, worst-case retry = 80s → total = 380s < 8min = 480s ✓
-    const MAX_DURATION_S = 300;
-    const MAX_RETRY_BUDGET_S = 80; // 4 batches × 20s retry each
+  it('16-minute threshold covers maxDuration=800s + retry budget with margin', () => {
+    const MAX_DURATION_S = 800;
+    const MAX_RETRY_BUDGET_S = 80;
     const OVERHEAD_S = 30;
     const worstCaseTotalS = MAX_DURATION_S + MAX_RETRY_BUDGET_S + OVERHEAD_S;
-    const thresholdS = 8 * 60;
+    const thresholdS = 16 * 60;
     expect(worstCaseTotalS).toBeLessThan(thresholdS);
   });
 
@@ -221,9 +220,9 @@ describe('Stale GENERATING recovery — threshold logic', () => {
     expect(recoveryStatus).toBe('DRAFT');
   });
 
-  it('stale threshold is exactly 8 minutes', () => {
-    const thresholdMs = 8 * 60 * 1000;
-    expect(thresholdMs).toBe(480_000);
+  it('stale threshold is exactly 16 minutes', () => {
+    const thresholdMs = 16 * 60 * 1000;
+    expect(thresholdMs).toBe(960_000);
   });
 });
 
@@ -261,10 +260,10 @@ describe('FULL_SUBJECT_TEST server enforcement contract', () => {
   it('documents that server ignores client totalQuestions for FULL format', () => {
     // The route validator for FULL_SUBJECT_TEST does not read totalQuestions
     // from the client body. Server always uses 80. This test documents that contract.
-    const SERVER_ENFORCED_QUESTIONS = 80;
-    const SERVER_ENFORCED_MINUTES = 80;
-    expect(SERVER_ENFORCED_QUESTIONS).toBe(80);
-    expect(SERVER_ENFORCED_MINUTES).toBe(80);
+    const SERVER_ENFORCED_QUESTIONS = 150;
+    const SERVER_ENFORCED_MINUTES = 150;
+    expect(SERVER_ENFORCED_QUESTIONS).toBe(150);
+    expect(SERVER_ENFORCED_MINUTES).toBe(150);
   });
 
   it('documents that topicAdherenceMode is always STRICT for FULL format', () => {

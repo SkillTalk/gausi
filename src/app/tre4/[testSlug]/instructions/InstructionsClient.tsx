@@ -31,8 +31,23 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
   useEffect(() => {
     if (!loaded) return;
     if (!testMeta) return; // will render "not found" below
+    if (testMeta.isPaid) {
+      void fetch(`/api/paid-papers/${testMeta.slug}`)
+        .then((r) => r.json() as Promise<{ hasAccess?: boolean }>)
+        .then((d) => {
+          if (!d.hasAccess) {
+            router.replace(`/paid/paper/${testMeta.slug}`);
+            return;
+          }
+          setStep('instructions');
+        })
+        .catch(() => {
+          router.replace(`/paid/paper/${testMeta.slug}`);
+        });
+      return;
+    }
     setStep(identity ? 'instructions' : 'email');
-  }, [loaded, identity, testMeta]);
+  }, [loaded, identity, testMeta, router]);
 
   if (!testMeta) {
     return (

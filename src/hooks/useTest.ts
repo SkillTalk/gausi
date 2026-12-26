@@ -21,7 +21,13 @@ export function useTest(testSlug: string): UseTestResult {
     setLoading(true);
 
     fetch(`/api/tests/${testSlug}`)
-      .then((r) => r.json() as Promise<{ test?: PublicExamTest | null }>)
+      .then(async (r) => {
+        if (r.status === 401 || r.status === 402) {
+          window.location.href = `/paid/paper/${testSlug}`;
+          return { test: null };
+        }
+        return r.json() as Promise<{ test?: PublicExamTest | null }>;
+      })
       .then((d) => {
         if (!cancelled) {
           setTest(d.test ?? null);

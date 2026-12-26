@@ -20,11 +20,12 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  attempts         TestAttempt[]
-  explainUsage     AiExplainUsage[]
-  paymentOrders    PaymentOrder[]
-  paidAccess       PaidAccess[]
-  paidSubmissions  PaidSubmission[]
+  attempts              TestAttempt[]
+  explainUsage          AiExplainUsage[]
+  paymentOrders         PaymentOrder[]
+  paidAccess            PaidAccess[]
+  paidSubmissions       PaidSubmission[]
+  generatedTestAccess   GeneratedTestAccess[]
 }
 
 // One-time login codes. The code itself is never stored — only an HMAC.
@@ -86,8 +87,17 @@ model GeneratedTest {
   excludeScope        String?  // What must be excluded
   topicAdherenceMode  String   @default("STRICT") // "STRICT" | "NORMAL"
 
+  // Full TRE 4 paper + paid unlock (additive, Dec 2026)
+  paperFormat     String  @default("STANDARD") // STANDARD | FULL_PAPER
+  paperLevel      String? // CLASS_1_5 | CLASS_6_8 | CLASS_9_10 | CLASS_11_12
+  isPaid          Boolean @default(false)
+  pricePaise      Int     @default(900)
+  accessDays      Int     @default(30)
+
   questions  GeneratedQuestion[]
   validation TestValidation?
+  orders     PaymentOrder[]
+  access     GeneratedTestAccess[]
 
   @@index([status, createdAt(sort: Desc)])
   @@index([exam, category, status])
@@ -451,8 +461,10 @@ model PaymentOrder {
   id               String    @id @default(cuid())
   userId           String
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  paidTestId       String
-  paidTest         PaidTest  @relation(fields: [paidTestId], references: [id], onDelete: Cascade)
+  paidTestId       String?
+  paidTest         PaidTest? @relation(fields: [paidTestId], references: [id], onDelete: Cascade)
+  generatedTestId  String?
+  generatedTest    GeneratedTest? @relation(fields: [generatedTestId], references: [id], onDelete: Cascade)
   cashfreeOrderId  String    @unique
   amountPaise      Int
   customerPhone    String
@@ -461,10 +473,12 @@ model PaymentOrder {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  access PaidAccess?
+  access          PaidAccess?
+  generatedAccess GeneratedTestAccess?
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([paidTestId, status])
+  @@index([generatedTestId, status])
 }
 
 model PaidAccess {
@@ -480,6 +494,22 @@ model PaidAccess {
   createdAt   DateTime     @default(now())
 
   @@unique([userId, paidTestId])
+  @@index([userId, expiresAt])
+}
+
+model GeneratedTestAccess {
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generatedTestId  String
+  generatedTest    GeneratedTest @relation(fields: [generatedTestId], references: [id], onDelete: Cascade)
+  orderId          String        @unique
+  order            PaymentOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  startsAt         DateTime      @default(now())
+  expiresAt        DateTime
+  createdAt        DateTime      @default(now())
+
+  @@unique([userId, generatedTestId])
   @@index([userId, expiresAt])
 }
 

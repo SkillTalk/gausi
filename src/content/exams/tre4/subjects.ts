@@ -38,7 +38,12 @@ export const tre4SubjectSeries: SubjectInfo[] = [
   { slug: 'physics',            category: 'Physics',           label: 'Physics',            labelHi: 'भौतिकी',          icon: '⚡', gradient: 'from-yellow-400 to-amber-500'   },
   { slug: 'political-science',  category: 'Political Science', label: 'Political Science',  labelHi: 'राजनीति विज्ञान',  icon: '🏛️', gradient: 'from-blue-500 to-indigo-600'    },
   { slug: 'maithili',           category: 'Maithili',          label: 'Maithili',           labelHi: 'मैथिली',          icon: '🗣️', gradient: 'from-teal-400 to-cyan-500'      },
-  { slug: 'bengali',            category: 'Bengali',           label: 'Bengali',            labelHi: 'बंगाली',          icon: '🖊️', gradient: 'from-rose-400 to-pink-500'      },
+  { slug: 'bengali',            category: 'Bengali',            label: 'Bengali',            labelHi: 'बंगाली',          icon: '🖊️', gradient: 'from-rose-400 to-pink-500'      },
+  { slug: 'mathematics',        category: 'Mathematics',        label: 'Mathematics',        labelHi: 'गणित',            icon: '➗', gradient: 'from-indigo-400 to-blue-600'    },
+  { slug: 'science',            category: 'Science',            label: 'Science',            labelHi: 'विज्ञान',          icon: '🔬', gradient: 'from-emerald-400 to-teal-600'   },
+  { slug: 'social-science',     category: 'Social Science',     label: 'Social Science',     labelHi: 'सामाजिक विज्ञान',  icon: '🌍', gradient: 'from-amber-400 to-orange-600'   },
+  { slug: 'history',            category: 'History',            label: 'History',            labelHi: 'इतिहास',          icon: '📜', gradient: 'from-stone-400 to-stone-600'    },
+  { slug: 'geography',          category: 'Geography',          label: 'Geography',          labelHi: 'भूगोल',           icon: '🗺️', gradient: 'from-sky-400 to-blue-600'       },
 ];
 
 /** All valid category values accepted by the subject-tests generate API */

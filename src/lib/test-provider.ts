@@ -186,6 +186,9 @@ export type PublishedTestSummary = {
   totalQuestions: number;
   durationMinutes: number;
   publishedAt: string;
+  isPaid: boolean;
+  pricePaise: number;
+  paperFormat: string;
 };
 
 /**
@@ -198,6 +201,7 @@ async function _fetchPublishedDbTests(
   const rows = await db.generatedTest.findMany({
     where: {
       status: 'PUBLISHED',
+      isPaid: false,
       ...(filters.exam ? { exam: filters.exam } : {}),
       ...(filters.category ? { category: filters.category } : {}),
     },
@@ -214,6 +218,9 @@ async function _fetchPublishedDbTests(
       durationMinutes: true,
       publishedAt: true,
       createdAt: true,
+      isPaid: true,
+      pricePaise: true,
+      paperFormat: true,
     },
   });
 
@@ -229,6 +236,9 @@ async function _fetchPublishedDbTests(
     totalQuestions: r.totalQuestions,
     durationMinutes: r.durationMinutes,
     publishedAt: (r.publishedAt ?? r.createdAt).toISOString(),
+    isPaid: r.isPaid,
+    pricePaise: r.pricePaise,
+    paperFormat: r.paperFormat,
   }));
 }
 
@@ -261,6 +271,53 @@ export async function getPublishedDbTests(
   return _cachedFetchPublishedDbTests(filters);
 }
 
+export async function getPublishedPaidPapers(
+  filters: { category?: string; exam?: string } = {},
+): Promise<PublishedTestSummary[]> {
+  const rows = await db.generatedTest.findMany({
+    where: {
+      status: 'PUBLISHED',
+      isPaid: true,
+      ...(filters.exam ? { exam: filters.exam } : {}),
+      ...(filters.category ? { category: filters.category } : {}),
+    },
+    orderBy: { publishedAt: 'desc' },
+    select: {
+      id: true,
+      slug: true,
+      titleHi: true,
+      titleEn: true,
+      category: true,
+      topic: true,
+      difficulty: true,
+      totalQuestions: true,
+      durationMinutes: true,
+      publishedAt: true,
+      createdAt: true,
+      isPaid: true,
+      pricePaise: true,
+      paperFormat: true,
+    },
+  });
+
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    date: r.publishedAt?.toISOString().slice(0, 10) ?? r.createdAt.toISOString().slice(0, 10),
+    title: r.titleEn,
+    titleHi: r.titleHi,
+    subject: r.category,
+    topicId: toTopicId(r.topic),
+    difficulty: mapDifficulty(r.difficulty),
+    totalQuestions: r.totalQuestions,
+    durationMinutes: r.durationMinutes,
+    publishedAt: (r.publishedAt ?? r.createdAt).toISOString(),
+    isPaid: r.isPaid,
+    pricePaise: r.pricePaise,
+    paperFormat: r.paperFormat,
+  }));
+}
+
 // ─── Minimal test metadata for the instructions page ─────────────────────────
 
 /**
@@ -278,6 +335,9 @@ export type TestMeta = {
   durationMinutes: number;
   /** ID of the first question (for session initialisation). May be undefined for DB tests with no questions loaded. */
   firstQuestionId: string | undefined;
+  isPaid: boolean;
+  pricePaise: number;
+  slug: string;
 };
 
 /**
@@ -299,6 +359,9 @@ export async function getTestMetaBySlug(slug: string): Promise<TestMeta | null> 
       totalQuestions: staticTest.config.totalQuestions,
       durationMinutes: staticTest.config.durationMinutes,
       firstQuestionId: staticTest.questions[0]?.id,
+      isPaid: false,
+      pricePaise: 0,
+      slug: staticTest.slug,
     };
   }
 
@@ -315,6 +378,9 @@ export async function getTestMetaBySlug(slug: string): Promise<TestMeta | null> 
       durationMinutes: true,
       publishedAt: true,
       createdAt: true,
+      isPaid: true,
+      pricePaise: true,
+      slug: true,
       // Fetch only the first question's ID for session init
       questions: {
         select: { id: true },
@@ -337,5 +403,8 @@ export async function getTestMetaBySlug(slug: string): Promise<TestMeta | null> 
     totalQuestions: row.totalQuestions,
     durationMinutes: row.durationMinutes,
     firstQuestionId: row.questions[0]?.id,
+    isPaid: row.isPaid,
+    pricePaise: row.pricePaise,
+    slug: row.slug,
   };
 }

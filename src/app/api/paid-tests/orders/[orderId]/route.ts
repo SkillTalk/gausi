@@ -16,7 +16,10 @@ export async function GET(
 
   const order = await db.paymentOrder.findUnique({
     where: { cashfreeOrderId: params.orderId },
-    include: { paidTest: { select: { slug: true, titleEn: true } } },
+    include: {
+      paidTest: { select: { slug: true, titleEn: true } },
+      generatedTest: { select: { slug: true, titleEn: true } },
+    },
   });
   if (!order || order.userId !== student.userId) {
     return NextResponse.json({ error: 'Order not found' }, { status: 404 });
@@ -35,12 +38,19 @@ export async function GET(
 
   const fresh = await db.paymentOrder.findUnique({
     where: { id: order.id },
-    include: { paidTest: { select: { slug: true, titleEn: true } } },
+    include: {
+      paidTest: { select: { slug: true, titleEn: true } },
+      generatedTest: { select: { slug: true, titleEn: true } },
+    },
   });
+
+  const generated = fresh?.generatedTest ?? order.generatedTest;
+  const paid = fresh?.paidTest ?? order.paidTest;
 
   return NextResponse.json({
     status: fresh?.status ?? order.status,
-    slug: order.paidTest.slug,
-    title: order.paidTest.titleEn,
+    slug: generated?.slug ?? paid?.slug ?? null,
+    title: generated?.titleEn ?? paid?.titleEn ?? null,
+    kind: generated ? 'paper' : 'subjective',
   });
 }

@@ -52,8 +52,12 @@ export default function AdminPaidTestsPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Paid Subjective Tests</h1>
-          <p className="text-sm text-slate-500 mt-1">₹9 • 30 days access • typed answers</p>
+          <h1 className="text-2xl font-extrabold text-slate-900">Earlier subjective paid tests</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            New paid papers are generated from{' '}
+            <Link href="/admin/subject-tests" className="text-brand-700 font-semibold">Subject Tests</Link>
+            {' '}as 150-question TRE 4 papers. This page keeps older typed-answer tests available.
+          </p>
         </div>
         <Link href="/admin/tests" className="text-sm text-slate-600">← Topic Tests</Link>
       </div>

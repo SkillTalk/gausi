@@ -17,13 +17,13 @@ function ReturnInner() {
     }
     void (async () => {
       const res = await fetch(`/api/paid-tests/orders/${encodeURIComponent(orderId)}`);
-      const data = (await res.json()) as { status?: string; slug?: string; error?: string };
+      const data = (await res.json()) as { status?: string; slug?: string; kind?: string; error?: string };
       if (!res.ok) {
         setMessage(data.error ?? 'Could not confirm payment.');
         return;
       }
       if (data.status === 'PAID' && data.slug) {
-        router.replace(`/paid/${data.slug}`);
+        router.replace(data.kind === 'paper' ? `/tre4/${data.slug}/instructions` : `/paid/${data.slug}`);
         return;
       }
       setMessage('Payment is not confirmed yet. If money was deducted, wait a minute and refresh.');

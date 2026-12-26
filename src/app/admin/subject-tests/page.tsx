@@ -4,9 +4,10 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { tre4SubjectSeries } from '@/content/exams/tre4/subjects';
+import { PAPER_LANGUAGES, PAPER_LEVELS, PAPER_LEVEL_LABELS, type PaperLanguage, type PaperLevel } from '@/content/exams/tre4/paper';
 import type { GeneratedTest } from '@/types/generated-test';
 
-const SUBJECT_CATEGORIES = new Set(tre4SubjectSeries.map((s) => s.category));
+const SUBJECT_CATEGORIES = new Set([...tre4SubjectSeries.map((s) => s.category), 'General Studies']);
 const VALID_DIFFICULTIES = ['Beginner', 'Easy', 'Moderate', 'Hard', 'Very Hard', 'Mixed'] as const;
 type Difficulty = typeof VALID_DIFFICULTIES[number];
 
@@ -37,7 +38,7 @@ function formatDate(iso: string | null) {
   });
 }
 
-type TestFormat = 'FULL_SUBJECT_TEST' | 'CUSTOM_PRACTICE';
+type TestFormat = 'FULL_PAPER' | 'CUSTOM_PRACTICE';
 
 export default function AdminSubjectTestsPage() {
   const router = useRouter();
@@ -45,8 +46,12 @@ export default function AdminSubjectTestsPage() {
   // ─── Form state ────────────────────────────────────────────────────────────
   const [subject, setSubject] = useState(tre4SubjectSeries[0]?.category ?? '');
   const [difficulty, setDifficulty] = useState<Difficulty>('Beginner');
-  const [testFormat, setTestFormat] = useState<TestFormat>('FULL_SUBJECT_TEST');
-  // CUSTOM_PRACTICE only — FULL_SUBJECT_TEST always uses 80Q/80min
+  const [testFormat, setTestFormat] = useState<TestFormat>('FULL_PAPER');
+  const [paperLevel, setPaperLevel] = useState<PaperLevel>('CLASS_11_12');
+  const [language, setLanguage] = useState<PaperLanguage>('Hindi');
+  const [isPaid, setIsPaid] = useState(true);
+  const [priceRupees, setPriceRupees] = useState(9);
+  // CUSTOM_PRACTICE only — FULL_PAPER always uses 150Q / 150 min
   const [totalQuestions, setTotalQuestions] = useState(25);
   const [durationMinutes, setDurationMinutes] = useState(15);
 
@@ -82,8 +87,11 @@ export default function AdminSubjectTestsPage() {
   // DRAFT and GENERATING (which represent failed or in-progress generations that
   // never completed). This prevents stale/failed records from skipping numbers.
   const NUMBERING_STATUSES = new Set(['GENERATED', 'VALIDATING', 'VALIDATION_FAILED', 'READY', 'SCHEDULED', 'PUBLISHED']);
-  const nextTestNumber = tests.filter((t) => t.category === subject && NUMBERING_STATUSES.has(t.status)).length + 1;
-  const autoTopic = `${subject} — Test ${nextTestNumber}`;
+  const listingCategory = testFormat === 'FULL_PAPER' && paperLevel === 'CLASS_1_5' ? 'General Studies' : subject;
+  const nextTestNumber = tests.filter((t) => t.category === listingCategory && NUMBERING_STATUSES.has(t.status)).length + 1;
+  const autoTopic = testFormat === 'FULL_PAPER'
+    ? `${PAPER_LEVEL_LABELS[paperLevel].en}${paperLevel === 'CLASS_1_5' ? '' : ` ${subject}`} — ${language} — Paper ${nextTestNumber}`
+    : `${subject} — Test ${nextTestNumber}`;
 
   async function handleGenerate(e: React.FormEvent) {
     e.preventDefault();
@@ -95,12 +103,19 @@ export default function AdminSubjectTestsPage() {
     try {
       const body: Record<string, unknown> = {
         exam: 'BPSC TRE 4',
-        category: subject,
+        category: listingCategory,
         topic: autoTopic,
         difficulty,
         testFormat,
       };
-      // CUSTOM_PRACTICE passes admin-chosen Q/duration; FULL enforces 80/80 server-side
+      if (testFormat === 'FULL_PAPER') {
+        body.paperLevel = paperLevel;
+        body.language = language;
+        body.isPaid = isPaid;
+        body.priceRupees = priceRupees;
+        body.accessDays = 30;
+      }
+      // CUSTOM_PRACTICE passes admin-chosen Q/duration; FULL_PAPER enforces 150/150 server-side
       if (testFormat === 'CUSTOM_PRACTICE') {
         body.totalQuestions = totalQuestions;
         body.durationMinutes = durationMinutes;
@@ -150,14 +165,14 @@ export default function AdminSubjectTestsPage() {
             try {
               const msg = JSON.parse(trimmed) as Record<string, unknown>;
               if (msg.stage === 'starting') {
-                setGenProgress('Starting generation… (batch 0/4)');
+                setGenProgress(`Starting generation… (batch 0/${(msg.totalBatches as number) ?? 10})`);
               } else if (msg.stage === 'batch_complete') {
                 const b = msg.batch as number;
                 const total = msg.totalBatches as number;
                 setGenProgress(`Batch ${b}/${total} complete — ${msg.totalQuestions as number} questions generated`);
               } else if (msg.stage === 'done') {
                 doneTestId = msg.testId as string;
-                setGenProgress('✅ All 80 questions generated!');
+                setGenProgress('✅ All 150 questions generated!');
               } else if (msg.stage === 'error') {
                 setGenError((msg.error as string | undefined) ?? 'Generation failed. Check Vercel logs.');
               }
@@ -201,7 +216,7 @@ export default function AdminSubjectTestsPage() {
       fd.append('topic', autoTopic);
       fd.append('difficulty', difficulty);
       // PDF mode for subject-tests: use CUSTOM_PRACTICE sizing (25Q default for PDF)
-      const pdfQ = testFormat === 'FULL_SUBJECT_TEST' ? 25 : totalQuestions;
+      const pdfQ = testFormat === 'FULL_PAPER' ? 25 : totalQuestions;
       fd.append('totalQuestions', String(pdfQ));
       fd.append('durationMinutes', String(pdfQ));
 
@@ -278,7 +293,7 @@ export default function AdminSubjectTestsPage() {
   }
 
   // Filtered tests for the currently selected subject
-  const subjectTests = tests.filter((t) => t.category === subject);
+  const subjectTests = tests.filter((t) => t.category === listingCategory);
 
   return (
     <div className="space-y-10">
@@ -286,7 +301,7 @@ export default function AdminSubjectTestsPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">Subject-wise Tests</h1>
-          <p className="text-sm text-slate-500 mt-1">Generate full subject papers — Music, English, CS, Hindi &amp; more</p>
+          <p className="text-sm text-slate-500 mt-1">Generate official TRE 4 full papers — 150 questions, 150 marks, 150 minutes</p>
         </div>
         <div className="flex gap-2">
           <a href="/admin/users"
@@ -337,15 +352,15 @@ export default function AdminSubjectTestsPage() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setTestFormat('FULL_SUBJECT_TEST')}
+                onClick={() => setTestFormat('FULL_PAPER')}
                 className={`px-4 py-3 rounded-xl border-2 text-left transition-colors ${
-                  testFormat === 'FULL_SUBJECT_TEST'
+                  testFormat === 'FULL_PAPER'
                     ? 'border-brand-500 bg-brand-50'
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="font-bold text-sm text-slate-800">📋 Full Subject Test</div>
-                <div className="text-xs text-slate-500 mt-0.5">80Q · 80 marks · STRICT scope</div>
+                <div className="font-bold text-sm text-slate-800">Full TRE 4 Paper</div>
+                <div className="text-xs text-slate-500 mt-0.5">150Q · 150 marks · 150 min</div>
               </button>
               <button
                 type="button"
@@ -361,19 +376,52 @@ export default function AdminSubjectTestsPage() {
               </button>
             </div>
 
-            {testFormat === 'FULL_SUBJECT_TEST' && (
+            {testFormat === 'FULL_PAPER' && (
               <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800 space-y-1">
-                <p className="font-semibold">Full Subject Test — BPSC TRE 4 Mains (Concerned Subject)</p>
-                <p>• Exactly <strong>80 questions</strong>, 80 marks, 4 batches of 20</p>
-                <p>• <strong>Recommended practice duration: 80 minutes</strong> — this is suggested practice timing, not an official separate section duration</p>
-                <p>• All questions strictly from the selected subject syllabus (STRICT mode)</p>
-                <p>• Generation takes <strong>3–4 minutes</strong> — do not close this tab</p>
+                <p className="font-semibold">Official BPSC TRE 4 paper</p>
+                <p>• Exactly <strong>150 questions</strong>, 150 marks, <strong>2 hours 30 minutes</strong></p>
+                <p>• Class 1–5: Language 30 + General Studies 120</p>
+                <p>• Class 6–12: Language 30 + General Studies 40 + Subject 80</p>
+                <p>• Questions follow SCERT Bihar / NCERT syllabus for the selected class level</p>
+                <p>• Generation takes several minutes — do not close this tab</p>
               </div>
             )}
           </div>
 
+          {testFormat === 'FULL_PAPER' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Class level</label>
+                <select
+                  value={paperLevel}
+                  onChange={(e) => setPaperLevel(e.target.value as PaperLevel)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                >
+                  {PAPER_LEVELS.map((level) => (
+                    <option key={level} value={level}>
+                      {PAPER_LEVEL_LABELS[level].en} — {PAPER_LEVEL_LABELS[level].hi}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Language paper</label>
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value as PaperLanguage)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                >
+                  {PAPER_LANGUAGES.map((lang) => (
+                    <option key={lang} value={lang}>English + {lang}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
           {/* Subject + Difficulty row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {!(testFormat === 'FULL_PAPER' && paperLevel === 'CLASS_1_5') && (
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Subject</label>
               <select
@@ -388,6 +436,7 @@ export default function AdminSubjectTestsPage() {
                 ))}
               </select>
             </div>
+            )}
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">Difficulty</label>
               <select
@@ -406,29 +455,48 @@ export default function AdminSubjectTestsPage() {
           <div className="bg-brand-50 border border-brand-200 rounded-xl px-4 py-3">
             <p className="text-xs font-semibold text-brand-700 mb-0.5">Auto-generated test label</p>
             <p className="text-sm font-bold text-brand-900">{autoTopic}</p>
-            <p className="text-xs text-brand-500 mt-0.5">Based on {subjectTests.filter(t => t.status !== 'ARCHIVED').length} existing {subject} test(s)</p>
+            <p className="text-xs text-brand-500 mt-0.5">Based on {subjectTests.filter(t => t.status !== 'ARCHIVED').length} existing {listingCategory} test(s)</p>
           </div>
 
-          {/* FULL_SUBJECT_TEST: locked fields */}
-          {testFormat === 'FULL_SUBJECT_TEST' && (
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-slate-500 mb-1.5">
-                  Questions <span className="font-normal">(fixed)</span>
-                </label>
-                <div className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2.5 text-sm text-slate-400 cursor-not-allowed">
-                  80 (server-enforced)
+          {testFormat === 'FULL_PAPER' && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-500 mb-1.5">
+                    Questions <span className="font-normal">(fixed)</span>
+                  </label>
+                  <div className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2.5 text-sm text-slate-400 cursor-not-allowed">
+                    150 questions · 150 marks
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-500 mb-1.5">
+                    Duration <span className="font-normal">(fixed)</span>
+                  </label>
+                  <div className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2.5 text-sm text-slate-400 cursor-not-allowed">
+                    150 minutes (2 hours 30 minutes)
+                  </div>
                 </div>
               </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-500 mb-1.5">
-                  Recommended Duration <span className="font-normal">(fixed)</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                  <input type="checkbox" checked={isPaid} onChange={(e) => setIsPaid(e.target.checked)} />
+                  Paid paper
                 </label>
-                <div className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2.5 text-sm text-slate-400 cursor-not-allowed">
-                  80 minutes (practice)
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Price (₹)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={999}
+                    value={priceRupees}
+                    onChange={(e) => setPriceRupees(Number(e.target.value))}
+                    disabled={!isPaid}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:bg-slate-50"
+                  />
                 </div>
               </div>
-            </div>
+            </>
           )}
 
           {/* CUSTOM_PRACTICE: editable fields */}
@@ -497,8 +565,8 @@ export default function AdminSubjectTestsPage() {
               {/* Extract batch number from progress message for progress bar */}
               {(() => {
                 const match = genProgress.match(/Batch (\d+)\/(\d+)/);
-                const current = match ? parseInt(match[1]) : genProgress.includes('✅') ? 4 : 0;
-                const total = match ? parseInt(match[2]) : 4;
+                const current = match ? parseInt(match[1]) : genProgress.includes('✅') ? 10 : 0;
+                const total = match ? parseInt(match[2]) : 10;
                 const pct = Math.round((current / total) * 100);
                 return (
                   <div className="w-full bg-brand-200 rounded-full h-2">
@@ -530,7 +598,7 @@ export default function AdminSubjectTestsPage() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-slate-800">
-            {subject} Tests
+            {listingCategory} Tests
             <span className="ml-2 text-sm font-normal text-slate-400">({subjectTests.length})</span>
           </h2>
           <button
@@ -545,7 +613,7 @@ export default function AdminSubjectTestsPage() {
           <p className="text-slate-400 text-sm">Loading…</p>
         ) : subjectTests.length === 0 ? (
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center">
-            <p className="text-slate-400 text-sm">No {subject} tests generated yet. Use the form above to create the first one.</p>
+            <p className="text-slate-400 text-sm">No {listingCategory} tests generated yet. Use the form above to create the first one.</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -560,7 +628,7 @@ export default function AdminSubjectTestsPage() {
                     <StatusBadge status={test.status} />
                   </div>
                   <div className="text-xs text-slate-400">
-                    {test.totalQuestions}Q · {test.durationMinutes} min · {test.difficulty} · Created {formatDate(test.createdAt)}
+                    {test.totalQuestions}Q · {test.durationMinutes} min · {test.difficulty}{test.isPaid ? ' · Paid' : ''} · Created {formatDate(test.createdAt)}
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
@@ -600,11 +668,11 @@ export default function AdminSubjectTestsPage() {
       </div>
 
       {/* ─── All subject-series tests (collapsed view) ───────────────────── */}
-      {tests.filter(t => t.category !== subject).length > 0 && (
+      {tests.filter(t => t.category !== listingCategory).length > 0 && (
         <div>
           <h2 className="text-base font-bold text-slate-600 mb-3">Other Subject Tests</h2>
           <div className="space-y-2">
-            {tests.filter(t => t.category !== subject).map((test) => (
+            {tests.filter(t => t.category !== listingCategory).map((test) => (
               <div key={test.id} className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <span className="font-medium text-slate-700 text-sm truncate block">{test.titleEn}</span>

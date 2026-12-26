@@ -95,6 +95,11 @@ export type GeneratedTest = {
   strictTopicScope: string | null;
   excludeScope: string | null;
   topicAdherenceMode: TopicAdherenceMode;
+  paperFormat?: string;
+  paperLevel?: string | null;
+  isPaid?: boolean;
+  pricePaise?: number;
+  accessDays?: number;
 };
 
 export type GeneratedQuestion = {

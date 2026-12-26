@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { tre4SubjectsBySlug } from '@/content/exams/tre4/subjects';
-import { getPublishedDbTests } from '@/lib/test-provider';
+import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 
 export const revalidate = 60;
 
@@ -27,12 +27,14 @@ export default async function SubjectTestListPage({ params }: Props) {
 
   // Fetch published tests for this subject (uses shared ISR cache)
   let tests: Awaited<ReturnType<typeof getPublishedDbTests>> = [];
+  let paidPapers: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   try {
     tests = await getPublishedDbTests({ exam: 'BPSC TRE 4', category: subjectInfo.category });
+    paidPapers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4', category: subjectInfo.category });
   } catch { /* DB unavailable */ }
 
   // Sort oldest → newest (Test 1 = earliest published)
-  const sorted = [...tests].sort(
+  const sorted = [...tests, ...paidPapers].sort(
     (a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime(),
   );
 
@@ -83,7 +85,7 @@ export default async function SubjectTestListPage({ params }: Props) {
             {sorted.map((test, idx) => (
               <Link
                 key={test.id}
-                href={`/tre4/${test.slug}/instructions`}
+                href={test.isPaid ? `/paid/paper/${test.slug}` : `/tre4/${test.slug}/instructions`}
                 className="group flex items-center gap-4 bg-white border border-slate-200 rounded-2xl p-4 hover:shadow-md hover:border-purple-300 transition-all"
               >
                 {/* Test number badge */}
@@ -100,6 +102,11 @@ export default async function SubjectTestListPage({ params }: Props) {
                       {test.difficulty}
                     </span>
                     <span className="text-slate-400">{test.totalQuestions}Q · {test.durationMinutes} min</span>
+                    {test.isPaid && (
+                      <span className="font-semibold px-2 py-0.5 rounded-full text-amber-800 bg-amber-50">
+                        Paid · ₹{(test.pricePaise / 100).toFixed(0)}
+                      </span>
+                    )}
                     <span className="text-slate-400">
                       {new Date(test.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
@@ -108,7 +115,7 @@ export default async function SubjectTestListPage({ params }: Props) {
 
                 <div className="shrink-0">
                   <span className="inline-flex items-center gap-1 text-sm font-bold text-purple-700 bg-purple-50 border border-purple-200 px-3 py-1.5 rounded-xl group-hover:bg-purple-100 transition-colors">
-                    Start
+                    {test.isPaid ? 'Unlock' : 'Start'}
                   </span>
                 </div>
               </Link>

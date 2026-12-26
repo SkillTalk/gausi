@@ -1,32 +1,24 @@
 /**
  * Subject Test Route — format routing tests.
  *
- * Tests POST /api/admin/subject-tests/generate routing:
- *   - FULL_SUBJECT_TEST: server enforces 80Q/80min, ignores client values
- *   - CUSTOM_PRACTICE: calls existing generateTest(), preserves Q/duration
- *   - Unknown/missing testFormat: handled safely, not routed to CUSTOM
- *   - Invalid subject/category: rejected with 400
- *   - Stage-aware HTTP status codes
- *   - No stack traces or secrets in responses
+ * FULL_PAPER: official 150Q / 150min paper, streamed NDJSON
+ * CUSTOM_PRACTICE: existing generateTest path
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// ─── Mock services ────────────────────────────────────────────────────────────
-
-const mockGenerateSubjectTest = vi.fn();
+const mockGenerateFullPaper = vi.fn();
 const mockGenerateTest = vi.fn();
+const mockGenerateTestBatched = vi.fn();
 
-vi.mock('@/lib/admin/subject-test-generation.service', () => ({
-  generateSubjectTest: (...args: unknown[]) => mockGenerateSubjectTest(...args),
-  buildSubjectScope: (label: string) => `Scope for ${label}`,
+vi.mock('@/lib/admin/full-paper-generation.service', () => ({
+  generateFullPaper: (...args: unknown[]) => mockGenerateFullPaper(...args),
 }));
 
 vi.mock('@/lib/admin/generation.service', () => ({
   generateTest: (...args: unknown[]) => mockGenerateTest(...args),
+  generateTestBatched: (...args: unknown[]) => mockGenerateTestBatched(...args),
 }));
-
-// ─── Mock subjects ─────────────────────────────────────────────────────────────
 
 vi.mock('@/content/exams/tre4/subjects', () => ({
   SUBJECT_SERIES_CATEGORIES: ['Physics', 'Music', 'English', 'Computer Science'],
@@ -38,11 +30,7 @@ vi.mock('@/content/exams/tre4/subjects', () => ({
   },
 }));
 
-// ─── Import route handler (after mocks) ───────────────────────────────────────
-
 import { POST } from '@/app/api/admin/subject-tests/generate/route';
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function makeRequest(body: Record<string, unknown>): Request {
   return new Request('http://localhost/api/admin/subject-tests/generate', {
@@ -56,12 +44,23 @@ function makeSuccess(testId = 'test-001') {
   return { ok: true, testId, slug: 'physics-test-1', generationMs: 5000 };
 }
 
+async function readNdjson(res: Response): Promise<Record<string, unknown>[]> {
+  const text = await res.text();
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
 const BASE_FULL = {
   exam: 'BPSC TRE 4',
   category: 'Physics',
   topic: 'Physics — Test 1',
   difficulty: 'Moderate',
-  testFormat: 'FULL_SUBJECT_TEST',
+  testFormat: 'FULL_PAPER',
+  paperLevel: 'CLASS_11_12',
+  language: 'Hindi',
 };
 
 const BASE_CUSTOM = {
@@ -74,89 +73,89 @@ const BASE_CUSTOM = {
   durationMinutes: 30,
 };
 
-// ─── FULL_SUBJECT_TEST routing ────────────────────────────────────────────────
-
-describe('FULL_SUBJECT_TEST routing', () => {
+describe('FULL_PAPER routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGenerateSubjectTest.mockResolvedValue(makeSuccess());
+    mockGenerateFullPaper.mockResolvedValue(makeSuccess());
     process.env.OPENAI_API_KEY = 'sk-test';
   });
 
-  it('routes FULL_SUBJECT_TEST to generateSubjectTest, not generateTest', async () => {
-    await POST(makeRequest(BASE_FULL));
-    expect(mockGenerateSubjectTest).toHaveBeenCalledTimes(1);
+  it('routes FULL_PAPER to generateFullPaper, not generateTest', async () => {
+    const res = await POST(makeRequest(BASE_FULL));
+    await readNdjson(res);
+    expect(mockGenerateFullPaper).toHaveBeenCalledTimes(1);
     expect(mockGenerateTest).not.toHaveBeenCalled();
   });
 
-  it('ignores client-provided totalQuestions for FULL format', async () => {
-    await POST(makeRequest({ ...BASE_FULL, totalQuestions: 50, durationMinutes: 50 }));
-    // The service is called — it enforces 80Q internally. The route should not pass
-    // totalQuestions from client body to the subject service input.
-    expect(mockGenerateSubjectTest).toHaveBeenCalledTimes(1);
-    const callArg = mockGenerateSubjectTest.mock.calls[0][0] as Record<string, unknown>;
-    // SubjectTestInput does not have totalQuestions — server enforces 80
+  it('ignores client-provided totalQuestions for FULL_PAPER', async () => {
+    const res = await POST(makeRequest({ ...BASE_FULL, totalQuestions: 50, durationMinutes: 50 }));
+    await readNdjson(res);
+    const callArg = mockGenerateFullPaper.mock.calls[0][0] as Record<string, unknown>;
     expect(callArg).not.toHaveProperty('totalQuestions');
     expect(callArg).not.toHaveProperty('durationMinutes');
   });
 
-  it('passes category, subjectLabel, topic, difficulty to service', async () => {
-    await POST(makeRequest(BASE_FULL));
-    const callArg = mockGenerateSubjectTest.mock.calls[0][0] as Record<string, unknown>;
+  it('passes paperLevel, language, category, topic, difficulty to service', async () => {
+    const res = await POST(makeRequest(BASE_FULL));
+    await readNdjson(res);
+    const callArg = mockGenerateFullPaper.mock.calls[0][0] as Record<string, unknown>;
     expect(callArg.category).toBe('Physics');
     expect(callArg.subjectLabel).toBe('Physics');
     expect(callArg.topic).toBe('Physics — Test 1');
     expect(callArg.difficulty).toBe('Moderate');
+    expect(callArg.paperLevel).toBe('CLASS_11_12');
+    expect(callArg.language).toBe('Hindi');
   });
 
-  it('returns 200 with testId, format=FULL_SUBJECT_TEST, totalQuestions=80', async () => {
+  it('streams done with format=FULL_PAPER and totalQuestions=150', async () => {
     const res = await POST(makeRequest(BASE_FULL));
     expect(res.status).toBe(200);
-    const body = await res.json() as Record<string, unknown>;
-    expect(body.testId).toBe('test-001');
-    expect(body.format).toBe('FULL_SUBJECT_TEST');
-    expect(body.totalQuestions).toBe(80);
+    const events = await readNdjson(res);
+    const done = events.find((e) => e.stage === 'done');
+    expect(done?.testId).toBe('test-001');
+    expect(done?.format).toBe('FULL_PAPER');
+    expect(done?.totalQuestions).toBe(150);
+    expect(done?.durationMinutes).toBe(150);
   });
 
-  it('AI_CALL failure returns 502', async () => {
-    mockGenerateSubjectTest.mockResolvedValue({ ok: false, error: 'OpenAI timeout', stage: 'AI_CALL' });
+  it('AI_CALL failure is streamed as an error event', async () => {
+    mockGenerateFullPaper.mockResolvedValue({ ok: false, error: 'OpenAI timeout', stage: 'AI_CALL' });
     const res = await POST(makeRequest(BASE_FULL));
-    expect(res.status).toBe(502);
+    const events = await readNdjson(res);
+    expect(events.some((e) => e.stage === 'error')).toBe(true);
   });
 
-  it('DB_WRITE failure returns 500', async () => {
-    mockGenerateSubjectTest.mockResolvedValue({ ok: false, error: 'DB failed', stage: 'DB_WRITE' });
+  it('error stream does not include stack trace or API key', async () => {
+    mockGenerateFullPaper.mockResolvedValue({ ok: false, error: 'Something failed', stage: 'AI_CALL' });
     const res = await POST(makeRequest(BASE_FULL));
-    expect(res.status).toBe(500);
-  });
-
-  it('error response does not include stack trace or API key', async () => {
-    mockGenerateSubjectTest.mockResolvedValue({ ok: false, error: 'Something failed', stage: 'AI_CALL' });
-    const res = await POST(makeRequest(BASE_FULL));
-    const body = await res.json() as Record<string, unknown>;
-    expect(JSON.stringify(body)).not.toContain('sk-test');
-    expect(JSON.stringify(body)).not.toContain('at Object');
-    expect(JSON.stringify(body)).not.toContain('stack');
+    const text = JSON.stringify(await readNdjson(res));
+    expect(text).not.toContain('sk-test');
+    expect(text).not.toContain('at Object');
+    expect(text).not.toContain('stack');
   });
 
   it('rejects invalid category with 400', async () => {
     const res = await POST(makeRequest({ ...BASE_FULL, category: 'InvalidSubject' }));
     expect(res.status).toBe(400);
-    const body = await res.json() as { error: string };
-    expect(body.error).toBeTruthy();
-    expect(mockGenerateSubjectTest).not.toHaveBeenCalled();
+    expect(mockGenerateFullPaper).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing paperLevel with 400', async () => {
+    const res = await POST(makeRequest({ ...BASE_FULL, paperLevel: '' }));
+    expect(res.status).toBe(400);
+    expect(mockGenerateFullPaper).not.toHaveBeenCalled();
   });
 
   it('rejects missing topic with 400', async () => {
     const res = await POST(makeRequest({ ...BASE_FULL, topic: '' }));
     expect(res.status).toBe(400);
-    expect(mockGenerateSubjectTest).not.toHaveBeenCalled();
+    expect(mockGenerateFullPaper).not.toHaveBeenCalled();
   });
 
   it('rejects invalid difficulty with 400', async () => {
     const res = await POST(makeRequest({ ...BASE_FULL, difficulty: 'Legendary' }));
     expect(res.status).toBe(400);
-    expect(mockGenerateSubjectTest).not.toHaveBeenCalled();
+    expect(mockGenerateFullPaper).not.toHaveBeenCalled();
   });
 
   it('returns 503 when OPENAI_API_KEY is missing', async () => {
@@ -166,34 +165,41 @@ describe('FULL_SUBJECT_TEST routing', () => {
     process.env.OPENAI_API_KEY = 'sk-test';
   });
 
-  it('defaults to FULL_SUBJECT_TEST when testFormat is absent', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  it('defaults to FULL_PAPER when testFormat is absent', async () => {
     const { testFormat: _fmt, ...noFormat } = BASE_FULL;
-    await POST(makeRequest(noFormat as typeof BASE_FULL));
-    expect(mockGenerateSubjectTest).toHaveBeenCalledTimes(1);
+    const res = await POST(makeRequest(noFormat as typeof BASE_FULL));
+    await readNdjson(res);
+    expect(mockGenerateFullPaper).toHaveBeenCalledTimes(1);
     expect(mockGenerateTest).not.toHaveBeenCalled();
   });
-});
 
-// ─── CUSTOM_PRACTICE routing ──────────────────────────────────────────────────
+  it('Class 1-5 papers do not require a specialist subject', async () => {
+    const res = await POST(makeRequest({ ...BASE_FULL, paperLevel: 'CLASS_1_5', category: '' }));
+    await readNdjson(res);
+    expect(mockGenerateFullPaper).toHaveBeenCalledTimes(1);
+    const callArg = mockGenerateFullPaper.mock.calls[0][0] as Record<string, unknown>;
+    expect(callArg.category).toBe('General Studies');
+  });
+});
 
 describe('CUSTOM_PRACTICE routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGenerateTest.mockResolvedValue(makeSuccess());
+    mockGenerateTestBatched.mockResolvedValue(makeSuccess());
     process.env.OPENAI_API_KEY = 'sk-test';
   });
 
-  it('routes CUSTOM_PRACTICE to generateTest, not generateSubjectTest', async () => {
+  it('routes CUSTOM_PRACTICE to generateTest, not generateFullPaper', async () => {
     await POST(makeRequest(BASE_CUSTOM));
     expect(mockGenerateTest).toHaveBeenCalledTimes(1);
-    expect(mockGenerateSubjectTest).not.toHaveBeenCalled();
+    expect(mockGenerateFullPaper).not.toHaveBeenCalled();
   });
 
   it('preserves client totalQuestions for CUSTOM_PRACTICE', async () => {
-    await POST(makeRequest({ ...BASE_CUSTOM, totalQuestions: 40 }));
+    await POST(makeRequest({ ...BASE_CUSTOM, totalQuestions: 20 }));
     const callArg = mockGenerateTest.mock.calls[0][0] as { totalQuestions: number };
-    expect(callArg.totalQuestions).toBe(40);
+    expect(callArg.totalQuestions).toBe(20);
   });
 
   it('preserves client durationMinutes for CUSTOM_PRACTICE', async () => {
@@ -231,21 +237,19 @@ describe('CUSTOM_PRACTICE routing', () => {
   });
 
   it('returns 200 with format=CUSTOM_PRACTICE and actual question count', async () => {
-    const res = await POST(makeRequest({ ...BASE_CUSTOM, totalQuestions: 30 }));
+    const res = await POST(makeRequest({ ...BASE_CUSTOM, totalQuestions: 25 }));
     expect(res.status).toBe(200);
     const body = await res.json() as Record<string, unknown>;
     expect(body.format).toBe('CUSTOM_PRACTICE');
-    expect(body.totalQuestions).toBe(30);
+    expect(body.totalQuestions).toBe(25);
   });
 });
-
-// ─── Unknown / malformed testFormat ──────────────────────────────────────────
 
 describe('Unknown or malformed testFormat', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGenerateTest.mockResolvedValue(makeSuccess());
-    mockGenerateSubjectTest.mockResolvedValue(makeSuccess());
+    mockGenerateFullPaper.mockResolvedValue(makeSuccess());
     process.env.OPENAI_API_KEY = 'sk-test';
   });
 
@@ -253,14 +257,12 @@ describe('Unknown or malformed testFormat', () => {
     const res = await POST(makeRequest({ ...BASE_FULL, testFormat: 'MAINS_PAPER' }));
     expect(res.status).toBe(400);
     expect(mockGenerateTest).not.toHaveBeenCalled();
-    expect(mockGenerateSubjectTest).not.toHaveBeenCalled();
+    expect(mockGenerateFullPaper).not.toHaveBeenCalled();
   });
 
   it('testFormat=null is treated as absent and defaults to FULL (not silently routed to CUSTOM)', async () => {
-    await POST(makeRequest({ ...BASE_FULL, testFormat: null }));
-    // null coerces to string 'null' which is not a valid format → should be handled:
-    // Either 400 or silently default to FULL — either is acceptable.
-    // Critical: must NOT silently route to CUSTOM.
+    const res = await POST(makeRequest({ ...BASE_FULL, testFormat: null }));
+    if (res.headers.get('Content-Type')?.includes('ndjson')) await readNdjson(res);
     expect(mockGenerateTest).not.toHaveBeenCalled();
   });
 
@@ -268,11 +270,9 @@ describe('Unknown or malformed testFormat', () => {
     const res = await POST(makeRequest({ ...BASE_FULL, testFormat: '' }));
     expect(res.status).toBe(400);
     expect(mockGenerateTest).not.toHaveBeenCalled();
-    expect(mockGenerateSubjectTest).not.toHaveBeenCalled();
+    expect(mockGenerateFullPaper).not.toHaveBeenCalled();
   });
 });
-
-// ─── Invalid JSON body ────────────────────────────────────────────────────────
 
 describe('Invalid request body', () => {
   beforeEach(() => { process.env.OPENAI_API_KEY = 'sk-test'; });

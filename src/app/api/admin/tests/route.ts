@@ -15,7 +15,7 @@ export async function GET() {
   // stale (maxDuration=300 s + 180 s retry budget + 5 min margin = 8 min).
   // We auto-mark them DRAFT here so the admin sees a clean, actionable list.
   // Only GENERATING records are touched — all other statuses are never modified.
-  const staleThreshold = new Date(Date.now() - 8 * 60 * 1000);
+  const staleThreshold = new Date(Date.now() - 16 * 60 * 1000);
   await db.generatedTest
     .updateMany({
       where: { status: 'GENERATING', updatedAt: { lt: staleThreshold } },
@@ -45,6 +45,10 @@ export async function GET() {
         difficulty: true,
         totalQuestions: true,
         durationMinutes: true,
+        isPaid: true,
+        paperFormat: true,
+        paperLevel: true,
+        pricePaise: true,
         status: true,
         plannedPublishAt: true,
         generationModel: true,

@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { siteConfig } from '@/content/site';
 
 export const metadata: Metadata = {
   title: 'Terms of Use — GAUSI',
@@ -8,19 +9,42 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <section className="container pt-10">
-      <h1 className="text-3xl font-semibold tracking-tight">Terms of Service</h1>
+    <section className="container pt-10 pb-16">
+      <h1 className="text-3xl font-semibold tracking-tight">Terms of Use</h1>
       <div className="prose mt-6 max-w-3xl">
-        <p>By using this website or engaging our services, you agree to these terms.</p>
-        <h3>Services</h3>
-        <p>All services are provided on a best-effort basis with transparent communication.</p>
+        <p>By using this website or buying a paid test, you agree to these terms.</p>
+        <h3>Free practice</h3>
+        <p>
+          Daily and topic-wise MCQ practice is provided for exam preparation.
+          Scores are educational and are not an official exam result.
+        </p>
+        <h3>Paid subjective tests</h3>
+        <p>
+          Paid tests are sold in Indian Rupees. After successful payment, access
+          lasts 30 days and allows repeated attempts of that test during the
+          access period. Questions stay locked until payment is confirmed.
+        </p>
+        <h3>Accounts</h3>
+        <p>
+          Paid checkout requires email verification with a one-time code. You
+          are responsible for keeping access to that email.
+        </p>
+        <h3>Evaluation</h3>
+        <p>
+          Submitted answers may receive AI feedback and admin review. Feedback
+          is for learning support and is not an official board evaluation.
+        </p>
+        <h3>Refunds</h3>
+        <p>
+          Refunds follow the <a href="/refund">Refund and Cancellation Policy</a>.
+        </p>
         <h3>Liability</h3>
-        <p>We are not liable for indirect or consequential damages arising from the use of our services.</p>
+        <p>We are not liable for indirect or consequential damages arising from use of the website.</p>
         <h3>Contact</h3>
-        <p>For any questions, contact us at hello@gausidigital.com.</p>
+        <p>
+          Questions: {siteConfig.contact.email} or {siteConfig.contact.phone}.
+        </p>
       </div>
     </section>
   );
 }
-
-

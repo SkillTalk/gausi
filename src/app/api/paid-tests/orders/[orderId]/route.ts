@@ -1,0 +1,46 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { isStudentSession, requireStudent } from '@/lib/student/auth';
+import { cashfreeConfigured, getCashfreeOrder } from '@/lib/cashfree';
+import { markOrderPaid } from '@/lib/paid/access';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: { orderId: string } },
+) {
+  const student = await requireStudent(req);
+  if (!isStudentSession(student)) return student;
+
+  const order = await db.paymentOrder.findUnique({
+    where: { cashfreeOrderId: params.orderId },
+    include: { paidTest: { select: { slug: true, titleEn: true } } },
+  });
+  if (!order || order.userId !== student.userId) {
+    return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+  }
+
+  if (order.status !== 'PAID' && cashfreeConfigured()) {
+    try {
+      const cf = await getCashfreeOrder(order.cashfreeOrderId);
+      if (cf.order_status === 'PAID') {
+        await markOrderPaid(order.cashfreeOrderId);
+      }
+    } catch (err) {
+      console.error('[PAID ORDER STATUS]', err instanceof Error ? err.message : err);
+    }
+  }
+
+  const fresh = await db.paymentOrder.findUnique({
+    where: { id: order.id },
+    include: { paidTest: { select: { slug: true, titleEn: true } } },
+  });
+
+  return NextResponse.json({
+    status: fresh?.status ?? order.status,
+    slug: order.paidTest.slug,
+    title: order.paidTest.titleEn,
+  });
+}

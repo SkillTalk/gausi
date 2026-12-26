@@ -1,0 +1,67 @@
+import { db } from '@/lib/db';
+
+export async function getActiveAccess(userId: string, paidTestId: string) {
+  const access = await db.paidAccess.findUnique({
+    where: { userId_paidTestId: { userId, paidTestId } },
+  });
+  if (!access) return null;
+  if (access.expiresAt.getTime() <= Date.now()) return null;
+  return access;
+}
+
+export async function grantPaidAccess(orderId: string): Promise<void> {
+  const order = await db.paymentOrder.findUnique({
+    where: { id: orderId },
+    include: { paidTest: { select: { accessDays: true } } },
+  });
+  if (!order || order.status !== 'PAID') return;
+
+  const expiresAt = new Date(Date.now() + order.paidTest.accessDays * 24 * 60 * 60 * 1000);
+  await db.paidAccess.upsert({
+    where: { userId_paidTestId: { userId: order.userId, paidTestId: order.paidTestId } },
+    update: {
+      orderId: order.id,
+      startsAt: new Date(),
+      expiresAt,
+    },
+    create: {
+      userId: order.userId,
+      paidTestId: order.paidTestId,
+      orderId: order.id,
+      expiresAt,
+    },
+  });
+}
+
+export async function markOrderPaid(cashfreeOrderId: string): Promise<boolean> {
+  const order = await db.paymentOrder.findUnique({
+    where: { cashfreeOrderId },
+  });
+  if (!order) return false;
+
+  if (order.status !== 'PAID') {
+    await db.paymentOrder.update({
+      where: { id: order.id },
+      data: { status: 'PAID', paidAt: new Date() },
+    });
+  }
+
+  await grantPaidAccess(order.id);
+  return true;
+}
+
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+export function normalizePhone(value: string): string | null {
+  const digits = value.replace(/\D/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  return null;
+}

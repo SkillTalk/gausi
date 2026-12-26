@@ -12,8 +12,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/tre4`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/tre4/daily`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
     { url: `${base}/tre4/topics`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${base}/paid`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${base}/about`, lastModified: now, priority: 0.3 },
+    { url: `${base}/contact`, lastModified: now, priority: 0.3 },
     { url: `${base}/privacy`, lastModified: now, priority: 0.2 },
     { url: `${base}/terms`, lastModified: now, priority: 0.2 },
+    { url: `${base}/refund`, lastModified: now, priority: 0.2 },
   ];
 
   // Static test instruction pages — seeded first; their slugs become the dedup set.

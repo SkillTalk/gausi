@@ -280,6 +280,10 @@ export default function AdminTestsPage() {
             className="inline-flex items-center gap-2 border border-purple-300 text-purple-700 text-sm font-semibold px-4 py-2 rounded-xl transition-colors hover:bg-purple-50">
             🗂️ Subject Tests
           </a>
+          <a href="/admin/paid-tests"
+            className="inline-flex items-center gap-2 border border-amber-300 text-amber-800 text-sm font-semibold px-4 py-2 rounded-xl transition-colors hover:bg-amber-50">
+            Paid Tests
+          </a>
           <a href="/admin/topics"
             className="inline-flex items-center gap-2 border border-brand-300 text-brand-700 text-sm font-semibold px-4 py-2 rounded-xl transition-colors hover:bg-brand-50">
             📋 Topics

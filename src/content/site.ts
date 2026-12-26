@@ -10,6 +10,7 @@ export const siteConfig = {
   ogImage: '/og-image.svg',
   contact: {
     email: 'hello@gausidigital.com',
+    phone: '7070897108',
     location: 'India (remote)',
   },
   social: {
@@ -21,6 +22,7 @@ export const siteConfig = {
     { href: '/tre4' as Route, label: 'BPSC TRE 4' },
     { href: '/tre4/topics' as Route, label: 'Topics' },
     { href: '/tre4/daily' as Route, label: 'Daily Tests' },
+    { href: '/paid' as Route, label: 'Paid Tests' },
   ],
   cta: {
     primary: { href: '/tre4/daily' as Route, label: "Start Today's Test" },

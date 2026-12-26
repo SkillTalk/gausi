@@ -41,6 +41,12 @@ export function Footer() {
                 {siteConfig.contact.email}
               </a>
             </p>
+            <p className="mt-1">
+              Phone:{' '}
+              <a href={`tel:+91${siteConfig.contact.phone}`} className="underline hover:text-slate-900">
+                {siteConfig.contact.phone}
+              </a>
+            </p>
           </div>
 
           <div>
@@ -51,14 +57,18 @@ export function Footer() {
               <li><Link href="/tre4/topics" className="hover:text-slate-900 transition-colors">Topic-wise Practice</Link></li>
               <li><Link href="/tre4/history" className="hover:text-slate-900 transition-colors">My Attempts</Link></li>
               <li><Link href="/tre4/revision" className="hover:text-slate-900 transition-colors">Revision List</Link></li>
+              <li><Link href="/paid" className="hover:text-slate-900 transition-colors">Paid Subjective Tests</Link></li>
             </ul>
           </div>
 
           <div>
             <div className="font-semibold text-slate-700 mb-3">Legal</div>
             <ul className="space-y-2">
+              <li><Link href="/about" className="hover:text-slate-900 transition-colors">About Us</Link></li>
+              <li><Link href="/contact" className="hover:text-slate-900 transition-colors">Contact Us</Link></li>
               <li><Link href="/privacy" className="hover:text-slate-900 transition-colors">Privacy Policy</Link></li>
               <li><Link href="/terms" className="hover:text-slate-900 transition-colors">Terms of Use</Link></li>
+              <li><Link href="/refund" className="hover:text-slate-900 transition-colors">Refund Policy</Link></li>
             </ul>
           </div>
         </div>

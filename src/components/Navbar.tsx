@@ -13,6 +13,7 @@ const mobileMenuItems: { href: Route; label: string }[] = [
   { href: '/tre4/topics', label: 'Browse Topics' },
   { href: '/tre4/daily', label: 'Daily Tests' },
   { href: '/tre4/history', label: 'My Attempts' },
+  { href: '/paid', label: 'Paid Tests' },
 ];
 
 /**

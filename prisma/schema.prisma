@@ -20,8 +20,11 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  attempts       TestAttempt[]
-  explainUsage   AiExplainUsage[]
+  attempts         TestAttempt[]
+  explainUsage     AiExplainUsage[]
+  paymentOrders    PaymentOrder[]
+  paidAccess       PaidAccess[]
+  paidSubmissions  PaidSubmission[]
 }
 
 // One-time login codes. The code itself is never stored — only an HMAC.
@@ -402,4 +405,98 @@ model TestAttempt {
 
   @@index([userId, submittedAt(sort: Desc)])
   @@index([userId, testId])
+}
+
+// ─── Paid subjective tests ────────────────────────────────────────────────────
+model PaidTest {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  subject          String
+  titleHi          String
+  titleEn          String
+  descriptionHi    String   @default("")
+  descriptionEn    String   @default("")
+  pricePaise       Int      @default(900)
+  durationMinutes  Int      @default(60)
+  accessDays       Int      @default(30)
+  status           String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  publishedAt      DateTime?
+
+  questions    PaidQuestion[]
+  orders       PaymentOrder[]
+  access       PaidAccess[]
+  submissions  PaidSubmission[]
+
+  @@index([status, createdAt(sort: Desc)])
+}
+
+model PaidQuestion {
+  id             String   @id @default(cuid())
+  testId         String
+  test           PaidTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  order          Int
+  questionHi     String
+  questionEn     String
+  modelAnswerHi  String   @default("")
+  modelAnswerEn  String   @default("")
+  maxMarks       Int      @default(10)
+  createdAt      DateTime @default(now())
+
+  @@unique([testId, order])
+}
+
+model PaymentOrder {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paidTestId       String
+  paidTest         PaidTest  @relation(fields: [paidTestId], references: [id], onDelete: Cascade)
+  cashfreeOrderId  String    @unique
+  amountPaise      Int
+  customerPhone    String
+  status           String    @default("CREATED") // CREATED | PAID | FAILED | EXPIRED
+  paidAt           DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  access PaidAccess?
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([paidTestId, status])
+}
+
+model PaidAccess {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paidTestId  String
+  paidTest    PaidTest     @relation(fields: [paidTestId], references: [id], onDelete: Cascade)
+  orderId     String       @unique
+  order       PaymentOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  startsAt    DateTime     @default(now())
+  expiresAt   DateTime
+  createdAt   DateTime     @default(now())
+
+  @@unique([userId, paidTestId])
+  @@index([userId, expiresAt])
+}
+
+model PaidSubmission {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paidTestId     String
+  paidTest       PaidTest  @relation(fields: [paidTestId], references: [id], onDelete: Cascade)
+  answers        Json
+  submittedAt    DateTime  @default(now())
+  status         String    @default("SUBMITTED") // SUBMITTED | AI_REVIEWED | ADMIN_REVIEWED
+  aiFeedback     Json?
+  adminMarks     Float?
+  adminFeedback  String?
+  reviewedAt     DateTime?
+
+  @@index([userId, submittedAt(sort: Desc)])
+  @@index([paidTestId, submittedAt(sort: Desc)])
 }

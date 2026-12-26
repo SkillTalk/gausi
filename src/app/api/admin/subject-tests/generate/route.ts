@@ -10,7 +10,7 @@
  *   - 1–200 questions, 5–180 minutes — admin-specified
  */
 export const runtime = 'nodejs';
-export const maxDuration = 800;
+export const maxDuration = 300;
 
 import { NextResponse } from 'next/server';
 import { generateTest, generateTestBatched } from '@/lib/admin/generation.service';

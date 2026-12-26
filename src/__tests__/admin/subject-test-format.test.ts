@@ -194,8 +194,8 @@ describe('Batch order ranges', () => {
 // ─── 5. Stale GENERATING recovery — logic ────────────────────────────────────
 
 describe('Stale GENERATING recovery — threshold logic', () => {
-  it('16-minute threshold covers maxDuration=800s + retry budget with margin', () => {
-    const MAX_DURATION_S = 800;
+  it('16-minute threshold covers maxDuration=300s + retry budget with margin', () => {
+    const MAX_DURATION_S = 300;
     const MAX_RETRY_BUDGET_S = 80;
     const OVERHEAD_S = 30;
     const worstCaseTotalS = MAX_DURATION_S + MAX_RETRY_BUDGET_S + OVERHEAD_S;

@@ -29,7 +29,7 @@ import type { GenerationResult } from '@/lib/admin/generation.service';
 
 const OPENAI_MODEL = 'gpt-4o';
 const MINIMUM_REMAINING_BUDGET_MS = 30_000;
-const MAX_DURATION_MS = 790_000;
+const MAX_DURATION_MS = 295_000;
 
 export type FullPaperInput = {
   exam: 'BPSC TRE 4';

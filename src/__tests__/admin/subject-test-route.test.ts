@@ -166,7 +166,14 @@ describe('FULL_PAPER routing', () => {
   });
 
   it('defaults to FULL_PAPER when testFormat is absent', async () => {
-    const { testFormat: _fmt, ...noFormat } = BASE_FULL;
+    const noFormat = {
+      exam: BASE_FULL.exam,
+      category: BASE_FULL.category,
+      topic: BASE_FULL.topic,
+      difficulty: BASE_FULL.difficulty,
+      paperLevel: BASE_FULL.paperLevel,
+      language: BASE_FULL.language,
+    };
     const res = await POST(makeRequest(noFormat as typeof BASE_FULL));
     await readNdjson(res);
     expect(mockGenerateFullPaper).toHaveBeenCalledTimes(1);

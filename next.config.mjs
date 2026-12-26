@@ -15,18 +15,25 @@ const nextConfig = {
   },
   compress: true,
   async headers() {
-    return [
-      {
-        // Cache static assets (JS/CSS/fonts) for 1 year — hash-named so safe to bust on deploy
-        source: '/_next/static/:path*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
-      },
+    const headers = [
       {
         // Cache public branding assets for 1 week (not immutable — can change without hash)
         source: '/branding/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
       },
     ];
+
+    // Next.js already fingerprints production /_next/static files. Applying
+    // immutable caching in `next dev` is unsafe because those filenames stay
+    // stable, so the browser can keep serving stale webpack chunks.
+    if (process.env.NODE_ENV === 'production') {
+      headers.unshift({
+        source: '/_next/static/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      });
+    }
+
+    return headers;
   },
 };
 

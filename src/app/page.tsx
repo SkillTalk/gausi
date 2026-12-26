@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
+import type { Route } from 'next';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { tre4TopicGroups } from '@/content/exams/tre4/topics';
 import { siteConfig } from '@/content/site';
 import { MotionSection } from '@/components/MotionSection';
+import { ExamRoadmapHero } from '@/components/ExamRoadmapHero';
 import { getPublishedDbTests } from '@/lib/test-provider';
 
 // ISR — same 60 s window as /tre4 and /tre4/daily
@@ -45,79 +46,21 @@ export default async function HomePage() {
   const recentTests = allSorted.slice(0, 5);
 
   return (
-    <div className="overflow-x-hidden">
-      {/* ─── Hero ──────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-brand-600 via-brand-700 to-purple-800 text-white">
-        {/* Decorative blobs */}
-        <div className="blob top-[-80px] left-[-80px] h-72 w-72 bg-purple-400" style={{ animationDelay: '0s' }} aria-hidden />
-        <div className="blob bottom-[-60px] right-[-60px] h-96 w-96 bg-indigo-400" style={{ animationDelay: '3s' }} aria-hidden />
-        <div className="blob top-[30%] left-[40%] h-56 w-56 bg-cyan-400 opacity-20" style={{ animationDelay: '5s' }} aria-hidden />
-
-        {/* Hero content is NOT wrapped in MotionSection so LCP elements are
-            immediately visible from SSR without waiting for JS hydration. */}
-        <div className="container relative z-10 py-10 sm:py-16 md:py-24 text-center">
-          {/* GAUSI icon — square, compact, works on any bg */}
-          <div className="flex justify-center mb-4 sm:mb-5">
-            <Image
-              src="/branding/gausi-icon-192.png"
-              alt="GAUSI"
-              width={80}
-              height={80}
-              sizes="(max-width: 640px) 64px, 80px"
-              className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl shadow-lg"
-              priority
-            />
-          </div>
-
-          <div className="mb-1">
-            <span className="text-white font-extrabold text-2xl sm:text-3xl tracking-tight">GAUSI</span>
-          </div>
-          <p className="text-white/60 text-xs sm:text-sm font-medium tracking-wide mb-4">
-            {siteConfig.fullForm}
-          </p>
-
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest bg-white/15 border border-white/20 px-3 py-1.5 rounded-full mb-4">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-pulse" />
-            Bihar State Exams • BPSC TRE 4
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold leading-tight">
-            Prepare Smarter for
-            <br />
-            <span className="text-cyan-300">Government Exams</span>
-          </h1>
-
-          <p className="mt-6 text-white/80 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
-            Daily Practice Sets &nbsp;•&nbsp; Topic-wise Tests &nbsp;•&nbsp; Timed Mock Exams
-            <br />
-            <span className="text-white/60 text-base">Available in Hindi & English</span>
-          </p>
-
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            {latestTest && (
-              <Link
-                href={`/tre4/${latestTest.slug}/instructions`}
-                className="btn bg-white text-brand-700 hover:bg-brand-50 font-bold shadow-card-lg px-8 py-3.5 text-base"
-              >
-                Start Today&apos;s Test →
-              </Link>
-            )}
-            <Link
-              href="/tre4/topics"
-              className="btn bg-white/10 text-white border border-white/25 hover:bg-white/20 px-8 py-3.5 text-base"
-            >
-              Browse Topics
-            </Link>
-          </div>
-        </div>
-      </section>
+    <div className="home-surface overflow-x-hidden">
+      <ExamRoadmapHero
+        startHref={
+          (latestTest
+            ? `/tre4/${latestTest.slug}/instructions`
+            : '/tre4/daily') as Route
+        }
+      />
 
       {/* ─── Today's test ──────────────────────────────────────────────────── */}
       {latestTest && (
         <section className="container py-12">
           <MotionSection>
             <h2 className="text-2xl font-bold text-slate-900 mb-5">Today&apos;s Test</h2>
-            <div className="card-hover p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <div className="home-card-hover p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
               <div className="h-16 w-16 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-card">
                 📜
               </div>
@@ -144,14 +87,14 @@ export default async function HomePage() {
       )}
 
       {/* ─── Subject cards ──────────────────────────────────────────────────── */}
-      <section className="bg-slate-50 py-14">
+      <section className="home-section-alt py-14">
         <div className="container">
           <MotionSection>
             {/* Two navigation options side by side */}
             <div className="flex flex-col sm:flex-row gap-3 mb-8">
               <Link
                 href="/tre4/topics"
-                className="flex-1 flex items-center gap-3 bg-white border-2 border-brand-200 hover:border-brand-400 rounded-2xl px-5 py-4 transition-all hover:shadow-md group"
+                className="home-card-hover flex-1 flex items-center gap-3 border-2 border-brand-200 hover:border-brand-400 px-5 py-4 group"
               >
                 <span className="text-2xl">📚</span>
                 <div>
@@ -161,7 +104,7 @@ export default async function HomePage() {
               </Link>
               <Link
                 href="/tre4/subjects"
-                className="flex-1 flex items-center gap-3 bg-white border-2 border-purple-200 hover:border-purple-400 rounded-2xl px-5 py-4 transition-all hover:shadow-md group"
+                className="home-card-hover flex-1 flex items-center gap-3 border-2 border-purple-200 hover:border-purple-400 px-5 py-4 group"
               >
                 <span className="text-2xl">🗂️</span>
                 <div>
@@ -177,7 +120,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {tre4TopicGroups.map((group, i) => (
               <MotionSection key={group.id} delay={i * 0.05}>
-                <Link href={`/tre4/topics?category=${group.id}`} className="card-hover p-5 flex flex-col items-center text-center h-full">
+                <Link href={`/tre4/topics?category=${group.id}`} className="home-card-hover p-5 flex flex-col items-center text-center h-full">
                   <div
                     className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${group.color} flex items-center justify-center text-white font-extrabold text-xl shadow-card mb-3`}
                   >
@@ -206,7 +149,7 @@ export default async function HomePage() {
         <div className="flex flex-col gap-3">
           {recentTests.map((test, i) => (
               <MotionSection key={test.id} delay={i * 0.07}>
-                <div className="card-hover p-4 flex items-center gap-4">
+                <div className="home-card-hover p-4 flex items-center gap-4">
                   <div className="text-xs text-slate-400 shrink-0 w-20">
                     {new Date(test.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                   </div>
@@ -224,7 +167,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── Journey ─────────────────────────────────────────────────────────── */}
-      <section className="bg-gradient-to-br from-brand-50 to-purple-50 py-14">
+      <section className="home-section-alt py-14">
         <div className="container">
           <MotionSection>
             <h2 className="text-2xl font-bold text-slate-900 text-center mb-10">Your Learning Journey</h2>
@@ -237,7 +180,7 @@ export default async function HomePage() {
               { icon: '🏆', step: '4', title: 'Improve', desc: 'Track progress over time' },
             ].map((item, i) => (
               <MotionSection key={item.step} delay={i * 0.1}>
-                <div className="card p-5 text-center">
+                <div className="home-card p-5 text-center">
                   <div className="text-3xl mb-2">{item.icon}</div>
                   <div className="h-7 w-7 bg-brand-600 text-white rounded-full text-xs font-bold flex items-center justify-center mx-auto mb-2">
                     {item.step}
@@ -266,7 +209,7 @@ export default async function HomePage() {
             { icon: '📱', title: 'Mobile Friendly', desc: 'Optimised for phones. Full exam experience on any screen size.' },
           ].map((f, i) => (
             <MotionSection key={f.title} delay={i * 0.06}>
-              <div className="card-hover p-6">
+              <div className="home-card-hover p-6">
                 <div className="text-3xl mb-3">{f.icon}</div>
                 <div className="font-bold text-slate-900 text-base">{f.title}</div>
                 <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{f.desc}</p>
@@ -277,7 +220,7 @@ export default async function HomePage() {
       </section>
 
       {/* ─── CTA ──────────────────────────────────────────────────────────────── */}
-      <section className="bg-gradient-to-r from-brand-600 to-purple-700 py-14 text-white text-center">
+      <section className="bg-gradient-to-r from-slate-800 to-brand-900 py-14 text-white text-center">
         <MotionSection>
           <h2 className="text-3xl font-extrabold mb-3">Ready to Start?</h2>
           <p className="text-white/80 mb-8 max-w-md mx-auto">

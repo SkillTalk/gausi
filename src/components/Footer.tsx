@@ -13,7 +13,7 @@ export function Footer() {
   if (EXAM_TEST_RE.test(pathname)) return null;
 
   return (
-    <footer className="border-t border-slate-200 bg-white">
+    <footer className={pathname === '/' ? 'border-t border-slate-300/70 bg-[#ccd7e6]' : 'border-t border-slate-200 bg-white'}>
       <div className="container py-10 text-sm text-slate-500">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>

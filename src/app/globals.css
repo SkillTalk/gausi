@@ -130,6 +130,77 @@ body {
   @apply absolute rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob;
 }
 
+.crystal-panel {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08)),
+    linear-gradient(135deg, rgba(186, 230, 253, 0.14), rgba(196, 181, 253, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+    0 28px 70px rgba(2, 8, 23, 0.38);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+}
+
+.crystal-chip {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.crystal-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.crystal-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, 0.2) 36%, transparent 52%);
+  transform: translateX(-70%);
+  animation: crystal-sweep 8s ease-in-out infinite;
+}
+
+/* Homepage surfaces below the hero — softer than pure white to reduce glare. */
+.home-surface {
+  background: #d7e0eb;
+  color: #1e293b;
+}
+
+.home-section-alt {
+  background: #ccd7e6;
+}
+
+.home-card {
+  background: #eef3f8;
+  border: 1px solid #c5d0de;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.home-card-hover {
+  background: #eef3f8;
+  border: 1px solid #c5d0de;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: all 0.2s ease;
+}
+
+.home-card-hover:hover {
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+
+@keyframes crystal-sweep {
+  0%, 55% { transform: translateX(-70%); }
+  75%, 100% { transform: translateX(70%); }
+}
+
 /* ─── Prose (for explanations) ──────────────────────────────────────────────── */
 .prose p {
   @apply mb-4 leading-relaxed text-slate-700;

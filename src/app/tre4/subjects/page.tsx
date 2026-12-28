@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { tre4SubjectSeries } from '@/content/exams/tre4/subjects';
-import { getPublishedDbTests } from '@/lib/test-provider';
+import { tre4PublicSubjectSeries } from '@/content/exams/tre4/subjects';
+import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 
 export const revalidate = 60;
 
@@ -14,13 +14,15 @@ export const metadata: Metadata = {
 export default async function SubjectsPage() {
   // Fetch all published tests once, then group by category (uses shared cache)
   let dbTests: Awaited<ReturnType<typeof getPublishedDbTests>> = [];
+  let paidPapers: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   try {
     dbTests = await getPublishedDbTests({ exam: 'BPSC TRE 4' });
+    paidPapers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
   } catch { /* DB unavailable — degrade gracefully */ }
 
-  // Count published tests per category
+  // Count published tests per category, including paid full papers
   const countByCategory = new Map<string, number>();
-  for (const t of dbTests) {
+  for (const t of [...dbTests, ...paidPapers]) {
     countByCategory.set(t.subject, (countByCategory.get(t.subject) ?? 0) + 1);
   }
 
@@ -55,7 +57,7 @@ export default async function SubjectsPage() {
       {/* ─── Subject grid ────────────────────────────────────────────────── */}
       <section className="container py-12">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {tre4SubjectSeries.map((subject) => {
+          {tre4PublicSubjectSeries.map((subject) => {
             const count = countByCategory.get(subject.category) ?? 0;
             return (
               <Link

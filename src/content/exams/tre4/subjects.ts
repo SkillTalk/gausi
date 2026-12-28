@@ -46,15 +46,28 @@ export const tre4SubjectSeries: SubjectInfo[] = [
   { slug: 'geography',          category: 'Geography',          label: 'Geography',          labelHi: 'भूगोल',           icon: '🗺️', gradient: 'from-sky-400 to-blue-600'       },
 ];
 
+/** Class 1–5 full papers are stored as General Studies and listed separately from Class 6–12 subjects. */
+export const tre4Class15Subject: SubjectInfo = {
+  slug: 'class-1-5',
+  category: 'General Studies',
+  label: 'Class 1–5',
+  labelHi: 'वर्ग 1–5',
+  icon: '📘',
+  gradient: 'from-blue-500 to-indigo-600',
+};
+
+/** Public subject catalogue, including Class 1–5 full papers. */
+export const tre4PublicSubjectSeries: SubjectInfo[] = [tre4Class15Subject, ...tre4SubjectSeries];
+
 /** All valid category values accepted by the subject-tests generate API */
 export const SUBJECT_SERIES_CATEGORIES: string[] = tre4SubjectSeries.map((s) => s.category);
 
 /** Quick lookup by URL slug */
 export const tre4SubjectsBySlug: Record<string, SubjectInfo> = Object.fromEntries(
-  tre4SubjectSeries.map((s) => [s.slug, s]),
+  tre4PublicSubjectSeries.map((s) => [s.slug, s]),
 );
 
 /** Quick lookup by DB category string */
 export const tre4SubjectsByCategory: Record<string, SubjectInfo> = Object.fromEntries(
-  tre4SubjectSeries.map((s) => [s.category, s]),
+  tre4PublicSubjectSeries.map((s) => [s.category, s]),
 );

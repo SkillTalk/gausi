@@ -2,8 +2,8 @@
  * Stale GENERATING recovery tests — GET /api/admin/tests
  *
  * Verifies:
- *  - Only GENERATING records older than 16 minutes become DRAFT
- *  - GENERATING records newer than 16 minutes remain unchanged
+ *  - Only GENERATING records older than 20 minutes become DRAFT
+ *  - GENERATING records newer than 20 minutes remain unchanged
  *  - GENERATED/READY/PUBLISHED/ARCHIVED records are never modified
  *  - updateMany failure is logged but GET still returns the test list
  *  - /admin/subject-tests calls GET /api/admin/tests (confirmed by source)
@@ -53,7 +53,7 @@ function makeTest(status: string, updatedAt: Date) {
 }
 
 const NOW = new Date('2026-09-05T10:00:00Z');
-const STALE_AT = new Date(NOW.getTime() - 17 * 60 * 1000); // 17 min ago → stale
+const STALE_AT = new Date(NOW.getTime() - 21 * 60 * 1000); // 21 min ago → stale
 const FRESH_AT = new Date(NOW.getTime() - 10 * 60 * 1000);  // 10 min ago → not stale
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
@@ -85,13 +85,13 @@ describe('GET /api/admin/tests — stale recovery', () => {
     expect(args.where.status).toBe('GENERATING');
   });
 
-  it('updateMany WHERE clause uses updatedAt < now-16min threshold', async () => {
+  it('updateMany WHERE clause uses updatedAt < now-20min threshold', async () => {
     await GET();
     const args = mockUpdateMany.mock.calls[0][0] as {
       where: { updatedAt: { lt: Date } };
     };
     const threshold = args.where.updatedAt.lt;
-    const expectedThresholdMs = NOW.getTime() - 16 * 60 * 1000;
+    const expectedThresholdMs = NOW.getTime() - 20 * 60 * 1000;
     // Allow 1s tolerance for execution time
     expect(Math.abs(threshold.getTime() - expectedThresholdMs)).toBeLessThan(1000);
   });
@@ -105,8 +105,8 @@ describe('GET /api/admin/tests — stale recovery', () => {
     expect(args.data.errorMessage).toContain('timed out');
   });
 
-  it('GENERATING record newer than 16 minutes is NOT in the updateMany WHERE scope', async () => {
-    // A fresh GENERATING record has updatedAt = NOW - 10min, which is NOT < threshold (NOW - 16min)
+  it('GENERATING record newer than 20 minutes is NOT in the updateMany WHERE scope', async () => {
+    // A fresh GENERATING record has updatedAt = NOW - 10min, which is NOT < threshold (NOW - 20min)
     // The WHERE clause `updatedAt < threshold` correctly excludes it
     await GET();
     const args = mockUpdateMany.mock.calls[0][0] as {
@@ -116,7 +116,7 @@ describe('GET /api/admin/tests — stale recovery', () => {
     expect(FRESH_AT.getTime()).toBeGreaterThan(threshold.getTime()); // fresh > threshold → not matched
   });
 
-  it('GENERATING record older than 16 minutes IS in the updateMany WHERE scope', async () => {
+  it('GENERATING record older than 20 minutes IS in the updateMany WHERE scope', async () => {
     await GET();
     const args = mockUpdateMany.mock.calls[0][0] as {
       where: { updatedAt: { lt: Date } };

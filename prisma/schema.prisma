@@ -90,6 +90,7 @@ model GeneratedTest {
   // Full TRE 4 paper + paid unlock (additive, Dec 2026)
   paperFormat     String  @default("STANDARD") // STANDARD | FULL_PAPER
   paperLevel      String? // CLASS_1_5 | CLASS_6_8 | CLASS_9_10 | CLASS_11_12
+  paperLanguage   String? // Hindi | Urdu | Bangla
   isPaid          Boolean @default(false)
   pricePaise      Int     @default(900)
   accessDays      Int     @default(30)

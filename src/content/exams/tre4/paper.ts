@@ -164,6 +164,22 @@ export function fullPaperQuestionCount(batches: PaperBatchSpec[]): number {
   return batches.reduce((sum, batch) => sum + batch.count, 0);
 }
 
+/**
+ * Returns the next batch index for a saved question count.
+ * `batches.length` means the paper is complete. `null` means the count is not
+ * on a batch boundary, so generation cannot resume safely.
+ */
+export function nextFullPaperBatchIndex(batches: PaperBatchSpec[], savedCount: number): number | null {
+  if (!Number.isInteger(savedCount) || savedCount < 0) return null;
+  let cursor = 0;
+  for (let i = 0; i < batches.length; i++) {
+    if (savedCount === cursor) return i;
+    cursor += batches[i].count;
+    if (savedCount < cursor) return null;
+  }
+  return savedCount === cursor ? batches.length : null;
+}
+
 export function paperCategory(level: PaperLevel, subjectCategory: string): string {
   return level === 'CLASS_1_5' ? 'General Studies' : subjectCategory;
 }

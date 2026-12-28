@@ -4,7 +4,9 @@ import {
   FULL_PAPER_QUESTIONS,
   buildFullPaperBatches,
   fullPaperQuestionCount,
+  nextFullPaperBatchIndex,
 } from '@/content/exams/tre4/paper';
+import { tre4PublicSubjectSeries, tre4SubjectsBySlug } from '@/content/exams/tre4/subjects';
 
 describe('TRE 4 full paper blueprint', () => {
   it('locks the official paper at 150 questions and 150 minutes', () => {
@@ -30,4 +32,18 @@ describe('TRE 4 full paper blueprint', () => {
       expect(batches.filter((b) => b.part === 'SUBJECT').reduce((s, b) => s + b.count, 0)).toBe(80);
     },
   );
+
+  it('lists Class 1–5 on the public subject catalogue', () => {
+    expect(tre4SubjectsBySlug['class-1-5']?.category).toBe('General Studies');
+    expect(tre4PublicSubjectSeries[0]?.slug).toBe('class-1-5');
+  });
+
+  it('resumes from the next unfinished batch boundary', () => {
+    const batches = buildFullPaperBatches('CLASS_11_12', 'Hindi', 'Physics');
+    expect(nextFullPaperBatchIndex(batches, 0)).toBe(0);
+    expect(nextFullPaperBatchIndex(batches, 15)).toBe(1);
+    expect(nextFullPaperBatchIndex(batches, 30)).toBe(2);
+    expect(nextFullPaperBatchIndex(batches, 150)).toBe(batches.length);
+    expect(nextFullPaperBatchIndex(batches, 16)).toBeNull();
+  });
 });

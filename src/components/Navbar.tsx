@@ -59,7 +59,7 @@ export function Navbar() {
   return (
     <header
       ref={menuRef}
-      className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur shadow-sm"
+      className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur"
     >
       <div className="container flex h-14 sm:h-16 items-center justify-between">
         {/* Logo — square icon on mobile, horizontal logo on desktop */}
@@ -107,13 +107,13 @@ export function Navbar() {
           {/* Desktop CTAs — hidden below md */}
           <Link
             href={siteConfig.cta.secondary.href}
-            className="hidden md:inline-flex btn-secondary text-sm py-2"
+            className="btn-secondary !hidden text-sm py-2 md:!inline-flex"
           >
             {siteConfig.cta.secondary.label}
           </Link>
           <Link
             href={siteConfig.cta.primary.href}
-            className="hidden md:inline-flex btn-primary text-sm py-2"
+            className="btn-primary !hidden text-sm py-2 md:!inline-flex"
           >
             {siteConfig.cta.primary.label}
           </Link>

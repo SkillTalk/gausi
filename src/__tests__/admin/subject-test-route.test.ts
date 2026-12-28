@@ -107,6 +107,31 @@ describe('FULL_PAPER routing', () => {
     expect(callArg.language).toBe('Hindi');
   });
 
+  it('passes resume testId to generateFullPaper', async () => {
+    const res = await POST(makeRequest({ ...BASE_FULL, testId: 'paper-resume-1' }));
+    await readNdjson(res);
+    const opts = mockGenerateFullPaper.mock.calls[0][2] as { resumeTestId?: string };
+    expect(opts.resumeTestId).toBe('paper-resume-1');
+  });
+
+  it('streams continue so the client can resume within the Hobby limit', async () => {
+    mockGenerateFullPaper.mockResolvedValue({
+      ok: true,
+      continue: true,
+      testId: 'test-001',
+      slug: 'physics-test-1',
+      completedQuestions: 45,
+      nextBatch: 4,
+      totalBatches: 11,
+    });
+    const res = await POST(makeRequest(BASE_FULL));
+    const events = await readNdjson(res);
+    const cont = events.find((e) => e.stage === 'continue');
+    expect(cont?.testId).toBe('test-001');
+    expect(cont?.completedQuestions).toBe(45);
+    expect(cont?.nextBatch).toBe(4);
+  });
+
   it('streams done with format=FULL_PAPER and totalQuestions=150', async () => {
     const res = await POST(makeRequest(BASE_FULL));
     expect(res.status).toBe(200);

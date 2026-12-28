@@ -11,11 +11,12 @@ import { db } from '@/lib/db';
 export async function GET() {
   // ── Stale GENERATING recovery ─────────────────────────────────────────────
   // If Vercel hard-terminates a function, the finally/markFailed cleanup is not
-  // guaranteed. Any record still in GENERATING after 8 minutes is definitively
-  // stale (maxDuration=300 s + 180 s retry budget + 5 min margin = 8 min).
+  // guaranteed. Full-paper generation can continue across several 300s requests
+  // for up to 15 minutes, and each saved batch refreshes updatedAt. A GENERATING
+  // record with no progress for 20 minutes is treated as stale.
   // We auto-mark them DRAFT here so the admin sees a clean, actionable list.
   // Only GENERATING records are touched — all other statuses are never modified.
-  const staleThreshold = new Date(Date.now() - 16 * 60 * 1000);
+  const staleThreshold = new Date(Date.now() - 20 * 60 * 1000);
   await db.generatedTest
     .updateMany({
       where: { status: 'GENERATING', updatedAt: { lt: staleThreshold } },

@@ -189,6 +189,7 @@ export type PublishedTestSummary = {
   isPaid: boolean;
   pricePaise: number;
   paperFormat: string;
+  paperLevel: string | null;
 };
 
 /**
@@ -221,6 +222,7 @@ async function _fetchPublishedDbTests(
       isPaid: true,
       pricePaise: true,
       paperFormat: true,
+      paperLevel: true,
     },
   });
 
@@ -239,6 +241,7 @@ async function _fetchPublishedDbTests(
     isPaid: r.isPaid,
     pricePaise: r.pricePaise,
     paperFormat: r.paperFormat,
+    paperLevel: r.paperLevel,
   }));
 }
 
@@ -297,6 +300,7 @@ export async function getPublishedPaidPapers(
       isPaid: true,
       pricePaise: true,
       paperFormat: true,
+      paperLevel: true,
     },
   });
 
@@ -315,6 +319,7 @@ export async function getPublishedPaidPapers(
     isPaid: r.isPaid,
     pricePaise: r.pricePaise,
     paperFormat: r.paperFormat,
+    paperLevel: r.paperLevel,
   }));
 }
 

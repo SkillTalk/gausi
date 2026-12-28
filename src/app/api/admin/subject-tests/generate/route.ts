@@ -5,6 +5,7 @@
  *   - Official TRE 4 paper: 150 questions, 150 marks, 150 minutes
  *   - Class 1–5: Language 30 + GS 120
  *   - Class 6–12: Language 30 + GS 40 + Subject 80
+ *   - Each request stays within the Hobby 300s limit and can resume with testId
  *
  * CUSTOM_PRACTICE
  *   - 1–200 questions, 5–180 minutes — admin-specified
@@ -166,6 +167,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const { data: input } = validation;
+    const resumeTestId = typeof b.testId === 'string' ? b.testId.trim() : '';
 
     const encoder = new TextEncoder();
     const stream = new TransformStream<Uint8Array, Uint8Array>();
@@ -175,8 +177,16 @@ export async function POST(request: Request) {
 
     void (async () => {
       try {
-        await send({ stage: 'starting', totalBatches: input.paperLevel === 'CLASS_1_5' ? 10 : 11 });
+        await send({
+          stage: 'starting',
+          totalBatches: input.paperLevel === 'CLASS_1_5' ? 10 : 11,
+          resume: Boolean(resumeTestId),
+        });
         const result = await generateFullPaper(input, apiKey, {
+          resumeTestId: resumeTestId || undefined,
+          onStarted: (testId, slug, totalBatches, completedQuestions) => {
+            void send({ stage: 'started', testId, slug, totalBatches, totalQuestions: completedQuestions });
+          },
           onBatchComplete: (batchNum, totalBatches, totalQuestions) => {
             void send({ stage: 'batch_complete', batch: batchNum, totalBatches, totalQuestions });
           },
@@ -184,6 +194,15 @@ export async function POST(request: Request) {
 
         if (!result.ok) {
           await send({ stage: 'error', error: result.error, errorStage: result.stage });
+        } else if (result.continue) {
+          await send({
+            stage: 'continue',
+            testId: result.testId,
+            slug: result.slug,
+            completedQuestions: result.completedQuestions,
+            nextBatch: result.nextBatch,
+            totalBatches: result.totalBatches,
+          });
         } else {
           await send({
             stage: 'done',

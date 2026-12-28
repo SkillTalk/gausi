@@ -121,78 +121,130 @@ export default function AdminSubjectTestsPage() {
         body.durationMinutes = durationMinutes;
       }
 
-      const res = await fetch('/api/admin/subject-tests/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
+      const readGenerateResponse = async (
+        res: Response,
+      ): Promise<{ doneTestId: string | null; continueTestId: string | null; lastTestId: string | null; failed: boolean }> => {
+        if (!res.ok || !res.body) {
+          let errMsg = `Server error (HTTP ${res.status}).`;
+          try {
+            const d = await res.json() as { error?: string };
+            if (d.error) errMsg = d.error;
+          } catch { /* ignore */ }
+          setGenError(errMsg);
+          return { doneTestId: null, continueTestId: null, lastTestId: null, failed: true };
+        }
 
-      if (!res.ok || !res.body) {
-        // Non-streaming error (400/503) — still JSON
-        let errMsg = `Server error (HTTP ${res.status}).`;
-        try {
-          const d = await res.json() as { error?: string };
-          if (d.error) errMsg = d.error;
-        } catch { /* ignore */ }
-        setGenError(errMsg);
-        return;
-      }
+        const contentType = res.headers.get('Content-Type') ?? '';
+        if (!(contentType.includes('ndjson') || contentType.includes('octet-stream'))) {
+          const data = await res.json() as { testId?: string; error?: string };
+          if (!data.testId) {
+            setGenError(data.error ?? 'Generation failed. Please try again.');
+            return { doneTestId: null, continueTestId: null, lastTestId: null, failed: true };
+          }
+          return { doneTestId: data.testId, continueTestId: null, lastTestId: data.testId, failed: false };
+        }
 
-      // ── FULL_SUBJECT_TEST returns a streaming NDJSON response.
-      // CUSTOM_PRACTICE also returns the same format now for consistency,
-      // but falls back gracefully if it's plain JSON.
-      const contentType = res.headers.get('Content-Type') ?? '';
-
-      if (contentType.includes('ndjson') || contentType.includes('octet-stream')) {
-        // Streaming path — read chunks and update progress
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
         let doneTestId: string | null = null;
+        let continueTestId: string | null = null;
+        let lastTestId: string | null = null;
+        let failed = false;
+
+        const handleMessage = (msg: Record<string, unknown>) => {
+          if (typeof msg.testId === 'string' && msg.testId) {
+            lastTestId = msg.testId;
+          }
+          if (msg.stage === 'starting') {
+            setGenProgress(`Starting generation… (batch 0/${(msg.totalBatches as number) ?? 10})`);
+          } else if (msg.stage === 'started') {
+            const completed = (msg.totalQuestions as number) ?? 0;
+            if (completed > 0) {
+              setGenProgress(`Resuming — ${completed} questions already saved`);
+            }
+          } else if (msg.stage === 'batch_complete') {
+            const b = msg.batch as number;
+            const total = msg.totalBatches as number;
+            setGenProgress(`Batch ${b}/${total} complete — ${msg.totalQuestions as number} questions generated`);
+          } else if (msg.stage === 'continue') {
+            continueTestId = msg.testId as string;
+            setGenProgress(
+              `Saved ${msg.completedQuestions as number} questions. Continuing generation…`,
+            );
+          } else if (msg.stage === 'done') {
+            doneTestId = msg.testId as string;
+            setGenProgress(testFormat === 'FULL_PAPER' ? '✅ All 150 questions generated!' : '✅ Generation complete!');
+          } else if (msg.stage === 'error') {
+            failed = true;
+            setGenError((msg.error as string | undefined) ?? 'Generation failed. Check Vercel logs.');
+          }
+        };
 
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-
-          // Split on newlines (NDJSON — one JSON object per line)
           const lines = buffer.split('\n');
           buffer = lines.pop() ?? '';
-
           for (const line of lines) {
             const trimmed = line.trim();
             if (!trimmed) continue;
             try {
-              const msg = JSON.parse(trimmed) as Record<string, unknown>;
-              if (msg.stage === 'starting') {
-                setGenProgress(`Starting generation… (batch 0/${(msg.totalBatches as number) ?? 10})`);
-              } else if (msg.stage === 'batch_complete') {
-                const b = msg.batch as number;
-                const total = msg.totalBatches as number;
-                setGenProgress(`Batch ${b}/${total} complete — ${msg.totalQuestions as number} questions generated`);
-              } else if (msg.stage === 'done') {
-                doneTestId = msg.testId as string;
-                setGenProgress('✅ All 150 questions generated!');
-              } else if (msg.stage === 'error') {
-                setGenError((msg.error as string | undefined) ?? 'Generation failed. Check Vercel logs.');
-              }
+              handleMessage(JSON.parse(trimmed) as Record<string, unknown>);
             } catch { /* malformed line — skip */ }
           }
         }
 
-        if (doneTestId) {
-          // Short pause so user sees the ✅ message before navigation
-          await new Promise<void>((r) => setTimeout(r, 800));
-          router.push(`/admin/tests/${doneTestId}`);
-        }
-      } else {
-        // CUSTOM_PRACTICE plain-JSON fallback
-        const data = await res.json() as { testId?: string; error?: string };
-        if (!data.testId) {
-          setGenError(data.error ?? 'Generation failed. Please try again.');
+        return { doneTestId, continueTestId, lastTestId, failed };
+      };
+
+      let resumeTestId: string | undefined;
+      let doneTestId: string | null = null;
+      const maxSteps = testFormat === 'FULL_PAPER' ? 8 : 1;
+
+      for (let step = 0; step < maxSteps; step++) {
+        const requestBody = resumeTestId ? { ...body, testId: resumeTestId } : body;
+        let res: Response;
+        try {
+          res = await fetch('/api/admin/subject-tests/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody),
+          });
+        } catch {
+          if (resumeTestId && step < maxSteps - 1) {
+            setGenProgress('Connection dropped. Continuing from the last saved batch…');
+            continue;
+          }
+          setGenError('Request failed. Check your connection and try again.');
           return;
         }
-        router.push(`/admin/tests/${data.testId}`);
+
+        const result = await readGenerateResponse(res);
+        if (result.lastTestId) resumeTestId = result.lastTestId;
+        if (result.failed) return;
+        if (result.doneTestId) {
+          doneTestId = result.doneTestId;
+          break;
+        }
+        if (result.continueTestId) {
+          resumeTestId = result.continueTestId;
+          continue;
+        }
+        if (resumeTestId && step < maxSteps - 1) {
+          setGenProgress('Generation paused. Continuing from the last saved batch…');
+          continue;
+        }
+        setGenError('Generation stopped before the paper was complete. Please try again.');
+        return;
+      }
+
+      if (doneTestId) {
+        await new Promise<void>((r) => setTimeout(r, 800));
+        router.push(`/admin/tests/${doneTestId}`);
+      } else if (testFormat === 'FULL_PAPER') {
+        setGenError('Generation did not finish within 15 minutes. Please try again.');
       }
     } catch {
       setGenError('Request failed. Check your connection and try again.');
@@ -383,7 +435,7 @@ export default function AdminSubjectTestsPage() {
                 <p>• Class 1–5: Language 30 + General Studies 120</p>
                 <p>• Class 6–12: Language 30 + General Studies 40 + Subject 80</p>
                 <p>• Questions follow SCERT Bihar / NCERT syllabus for the selected class level</p>
-                <p>• Generation takes several minutes — do not close this tab</p>
+                <p>• Generation can take up to 15 minutes and continues automatically — do not close this tab</p>
               </div>
             )}
           </div>
@@ -586,7 +638,9 @@ export default function AdminSubjectTestsPage() {
             className={`w-full font-bold py-3 rounded-xl transition-colors disabled:opacity-50 text-white ${pdfMode ? 'bg-amber-500 hover:bg-amber-600' : 'bg-brand-600 hover:bg-brand-700'}`}
           >
             {generating
-              ? '⏳ Generating… do not close this tab'
+              ? testFormat === 'FULL_PAPER'
+                ? '⏳ Generating full paper… this can take up to 15 minutes'
+                : '⏳ Generating… do not close this tab'
               : pdfMode
                 ? pdfFile ? `📄 Generate ${autoTopic} from PDF` : '📄 Upload a PDF first'
                 : `✨ Generate ${autoTopic}`}

@@ -5,6 +5,10 @@
  * paper: Language 30, then General Studies 120 (Class 1–5) or
  * General Studies 40 + Subject 80 (Class 6–12).
  *
+ * Each Vercel Hobby invocation stays under 300 seconds. Completed batches are
+ * saved immediately so the next request can continue until the paper is done
+ * or the 15-minute wall clock expires.
+ *
  * Server-only. Never import in client components.
  */
 
@@ -16,20 +20,26 @@ import { mapAIQuestionToDBRow } from '@/lib/admin/question-mapper';
 import {
   FULL_PAPER_MINUTES,
   FULL_PAPER_QUESTIONS,
+  PAPER_LANGUAGES,
   PAPER_LEVEL_LABELS,
+  PAPER_LEVELS,
   buildFullPaperBatches,
   fullPaperQuestionCount,
+  nextFullPaperBatchIndex,
   paperCategory,
   type PaperBatchSpec,
   type PaperLanguage,
   type PaperLevel,
 } from '@/content/exams/tre4/paper';
+import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import type { AIGenerationResult, AIQuestion, GeneratedDifficulty } from '@/types/generated-test';
-import type { GenerationResult } from '@/lib/admin/generation.service';
+import type { GenerationError } from '@/lib/admin/generation.service';
 
 const OPENAI_MODEL = 'gpt-4o';
-const MINIMUM_REMAINING_BUDGET_MS = 30_000;
+const MINIMUM_REMAINING_BUDGET_MS = 45_000;
+const PAUSE_REMAINING_BUDGET_MS = 90_000;
 const MAX_DURATION_MS = 295_000;
+export const FULL_PAPER_WALL_CLOCK_MS = 15 * 60 * 1000;
 
 export type FullPaperInput = {
   exam: 'BPSC TRE 4';
@@ -44,10 +54,30 @@ export type FullPaperInput = {
   accessDays: number;
 };
 
+export type FullPaperSuccess = {
+  ok: true;
+  continue: false;
+  testId: string;
+  slug: string;
+  generationMs: number;
+};
+
+export type FullPaperContinue = {
+  ok: true;
+  continue: true;
+  testId: string;
+  slug: string;
+  completedQuestions: number;
+  nextBatch: number;
+  totalBatches: number;
+};
+
+export type FullPaperGenerationResult = FullPaperSuccess | FullPaperContinue | GenerationError;
+
 type OAResp = { choices: Array<{ message: { content: string } }> };
 type BatchCallResult =
   | { ok: true; data: OAResp }
-  | { ok: false; error: string };
+  | { ok: false; error: string; aborted?: boolean };
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -65,6 +95,14 @@ async function callOpenAIOnce(
   let totalWaited = 0;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const attemptBudget = budgetRemainingMs - totalWaited;
+    if (attemptBudget < 8_000) {
+      return { ok: false, error: 'OpenAI call ran out of request budget', aborted: true };
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.max(1_000, attemptBudget - 5_000));
+
     try {
       const res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
@@ -73,6 +111,7 @@ async function callOpenAIOnce(
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       if (res.ok) {
@@ -106,12 +145,22 @@ async function callOpenAIOnce(
 
       return { ok: false, error: lastError };
     } catch (err) {
-      lastError = err instanceof Error ? err.message : 'Network error';
+      const aborted = err instanceof Error && err.name === 'AbortError';
+      lastError = aborted
+        ? 'OpenAI call ran out of request budget'
+        : err instanceof Error
+          ? err.message
+          : 'Network error';
+      if (aborted) {
+        return { ok: false, error: lastError, aborted: true };
+      }
       if (attempt >= MAX_RETRIES) break;
       const waitMs = 2000 * Math.pow(2, attempt);
       if (totalWaited + waitMs + MINIMUM_REMAINING_BUDGET_MS > budgetRemainingMs) break;
       await sleep(waitMs);
       totalWaited += waitMs;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -150,6 +199,56 @@ function paperTitles(input: FullPaperInput): { titleHi: string; titleEn: string 
     titleHi: `${level.hi} ${input.subjectLabel} पूर्ण प्रश्नपत्र`,
     titleEn: `${level.en} ${input.subjectLabel} Full Paper`,
   };
+}
+
+function dbQuestionToAI(q: {
+  order: number;
+  category: string;
+  topic: string;
+  difficulty: string;
+  questionType: string;
+  questionHi: string;
+  optionAHi: string;
+  optionBHi: string;
+  optionCHi: string;
+  optionDHi: string;
+  explanationHi: string;
+  questionEn: string;
+  optionAEn: string;
+  optionBEn: string;
+  optionCEn: string;
+  optionDEn: string;
+  explanationEn: string;
+  correctOption: string;
+}): AIQuestion {
+  return {
+    order: q.order,
+    category: q.category,
+    topic: q.topic,
+    difficulty: q.difficulty,
+    questionType: q.questionType as AIQuestion['questionType'],
+    questionHi: q.questionHi,
+    optionAHi: q.optionAHi,
+    optionBHi: q.optionBHi,
+    optionCHi: q.optionCHi,
+    optionDHi: q.optionDHi,
+    explanationHi: q.explanationHi,
+    questionEn: q.questionEn,
+    optionAEn: q.optionAEn,
+    optionBEn: q.optionBEn,
+    optionCEn: q.optionCEn,
+    optionDEn: q.optionDEn,
+    explanationEn: q.explanationEn,
+    correctOption: q.correctOption,
+  };
+}
+
+function isPaperLevel(value: string | null): value is PaperLevel {
+  return !!value && (PAPER_LEVELS as readonly string[]).includes(value);
+}
+
+function isPaperLanguage(value: string | null): value is PaperLanguage {
+  return !!value && (PAPER_LANGUAGES as readonly string[]).includes(value);
 }
 
 function buildBatchUserPrompt(
@@ -224,78 +323,179 @@ function buildBatchUserPrompt(
   ].join('\n');
 }
 
+async function saveBatch(
+  testId: string,
+  questions: AIQuestion[],
+  startOrder: number,
+): Promise<void> {
+  const rows = questions.map((q, idx) => mapAIQuestionToDBRow(q, testId, startOrder + idx));
+  try {
+    await db.generatedQuestion.createMany({ data: rows });
+  } catch (err) {
+    const existing = await db.generatedQuestion.count({ where: { testId } });
+    if (existing >= startOrder - 1 + questions.length) return;
+    throw err;
+  }
+  await db.generatedTest.update({
+    where: { id: testId },
+    data: { errorMessage: null },
+  });
+}
+
 export async function generateFullPaper(
   input: FullPaperInput,
   apiKey: string,
-  opts?: { onBatchComplete?: (batchNum: number, totalBatches: number, totalQuestions: number) => void },
-): Promise<GenerationResult> {
+  opts?: {
+    resumeTestId?: string;
+    onStarted?: (testId: string, slug: string, totalBatches: number, completedQuestions: number) => void;
+    onBatchComplete?: (batchNum: number, totalBatches: number, totalQuestions: number) => void;
+  },
+): Promise<FullPaperGenerationResult> {
   const reqStart = Date.now();
   const corrId = `paper-${Date.now().toString(36)}`;
-  const batches = buildFullPaperBatches(input.paperLevel, input.language, input.subjectLabel);
-  const plannedCount = fullPaperQuestionCount(batches);
 
+  let testId: string;
+  let slug: string;
+  let createdAt: Date;
+  let workingInput = input;
+  let allQuestions: AIQuestion[] = [];
+
+  if (opts?.resumeTestId) {
+    const existing = await db.generatedTest.findUnique({
+      where: { id: opts.resumeTestId },
+      include: { questions: { orderBy: { order: 'asc' } } },
+    });
+    if (!existing || existing.paperFormat !== 'FULL_PAPER') {
+      return { ok: false, error: 'Full paper generation record was not found.', stage: 'SETUP' };
+    }
+    if (existing.status === 'GENERATED' && existing.questions.length === FULL_PAPER_QUESTIONS) {
+      return {
+        ok: true,
+        continue: false,
+        testId: existing.id,
+        slug: existing.slug,
+        generationMs: existing.generationMs ?? Date.now() - existing.createdAt.getTime(),
+      };
+    }
+    if (existing.status !== 'GENERATING' && existing.status !== 'DRAFT') {
+      return { ok: false, error: 'This paper can no longer be resumed.', stage: 'SETUP' };
+    }
+    if (!isPaperLevel(existing.paperLevel) || !isPaperLanguage(existing.paperLanguage)) {
+      return { ok: false, error: 'This paper is missing class level or language and cannot resume.', stage: 'SETUP' };
+    }
+
+    workingInput = {
+      ...input,
+      paperLevel: existing.paperLevel,
+      language: existing.paperLanguage,
+      category: existing.category,
+      subjectLabel: tre4SubjectsByCategory[existing.category]?.label ?? existing.category,
+      topic: existing.topic,
+      difficulty: existing.difficulty as GeneratedDifficulty,
+      isPaid: existing.isPaid,
+      pricePaise: existing.pricePaise,
+      accessDays: existing.accessDays,
+    };
+    testId = existing.id;
+    slug = existing.slug;
+    createdAt = existing.createdAt;
+    allQuestions = existing.questions.map(dbQuestionToAI);
+
+    if (existing.status !== 'GENERATING') {
+      await db.generatedTest.update({
+        where: { id: testId },
+        data: { status: 'GENERATING', errorMessage: null },
+      });
+    }
+  } else {
+    const category = paperCategory(input.paperLevel, input.category);
+    const titles = paperTitles(input);
+    slug = generateTestSlug(category, input.topic);
+    const batchesForScope = buildFullPaperBatches(input.paperLevel, input.language, input.subjectLabel);
+    const strictScope = batchesForScope.map((b) => `${b.category} (${b.count}): ${b.topicFocus}`).join('\n');
+
+    try {
+      const created = await db.generatedTest.create({
+        data: {
+          exam: input.exam,
+          category,
+          topic: input.topic,
+          slug,
+          titleHi: titles.titleHi,
+          titleEn: titles.titleEn,
+          difficulty: input.difficulty,
+          totalQuestions: FULL_PAPER_QUESTIONS,
+          durationMinutes: FULL_PAPER_MINUTES,
+          status: 'GENERATING',
+          generationSource: 'openai',
+          generationModel: OPENAI_MODEL,
+          strictTopicScope: strictScope,
+          topicAdherenceMode: 'STRICT',
+          excludeScope: null,
+          plannedPublishAt: null,
+          paperFormat: 'FULL_PAPER',
+          paperLevel: input.paperLevel,
+          paperLanguage: input.language,
+          isPaid: input.isPaid,
+          pricePaise: input.pricePaise,
+          accessDays: input.accessDays,
+        },
+      });
+      testId = created.id;
+      createdAt = created.createdAt;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'DB create failed';
+      return { ok: false, error: `Failed to create test record: ${msg}`, stage: 'SETUP' };
+    }
+  }
+
+  const batches = buildFullPaperBatches(workingInput.paperLevel, workingInput.language, workingInput.subjectLabel);
+  const plannedCount = fullPaperQuestionCount(batches);
   if (plannedCount !== FULL_PAPER_QUESTIONS) {
+    await markFailed(testId, `Paper blueprint has ${plannedCount} questions, expected ${FULL_PAPER_QUESTIONS}.`);
     return { ok: false, error: `Paper blueprint has ${plannedCount} questions, expected ${FULL_PAPER_QUESTIONS}.`, stage: 'SETUP' };
   }
 
-  const category = paperCategory(input.paperLevel, input.category);
-  const titles = paperTitles(input);
-  const slug = generateTestSlug(category, input.topic);
-  const strictScope = batches.map((b) => `${b.category} (${b.count}): ${b.topicFocus}`).join('\n');
-
-  let testId: string;
-  try {
-    const created = await db.generatedTest.create({
-      data: {
-        exam: input.exam,
-        category,
-        topic: input.topic,
-        slug,
-        titleHi: titles.titleHi,
-        titleEn: titles.titleEn,
-        difficulty: input.difficulty,
-        totalQuestions: FULL_PAPER_QUESTIONS,
-        durationMinutes: FULL_PAPER_MINUTES,
-        status: 'GENERATING',
-        generationSource: 'openai',
-        generationModel: OPENAI_MODEL,
-        strictTopicScope: strictScope,
-        topicAdherenceMode: 'STRICT',
-        excludeScope: null,
-        plannedPublishAt: null,
-        paperFormat: 'FULL_PAPER',
-        paperLevel: input.paperLevel,
-        isPaid: input.isPaid,
-        pricePaise: input.pricePaise,
-        accessDays: input.accessDays,
-      },
-    });
-    testId = created.id;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : 'DB create failed';
-    return { ok: false, error: `Failed to create test record: ${msg}`, stage: 'SETUP' };
+  const startBatchIdx = nextFullPaperBatchIndex(batches, allQuestions.length);
+  if (startBatchIdx === null) {
+    const msg = `Saved question count ${allQuestions.length} is not on a batch boundary.`;
+    await markFailed(testId, msg);
+    return { ok: false, error: msg, stage: 'SETUP' };
   }
 
-  const allQuestions: AIQuestion[] = [];
-  const aiStart = Date.now();
-  let orderCursor = 1;
+  opts?.onStarted?.(testId, slug, batches.length, allQuestions.length);
 
-  for (let batchIdx = 0; batchIdx < batches.length; batchIdx++) {
+  const pauseAndContinue = (): FullPaperContinue => ({
+    ok: true,
+    continue: true,
+    testId,
+    slug,
+    completedQuestions: allQuestions.length,
+    nextBatch: (nextFullPaperBatchIndex(batches, allQuestions.length) ?? batches.length) + 1,
+    totalBatches: batches.length,
+  });
+
+  for (let batchIdx = startBatchIdx; batchIdx < batches.length; batchIdx++) {
     const batch = batches[batchIdx];
     const batchNum = batchIdx + 1;
+    const wallElapsed = Date.now() - createdAt.getTime();
+    if (wallElapsed >= FULL_PAPER_WALL_CLOCK_MS) {
+      const msg = `Full paper generation exceeded the 15 minute limit after ${allQuestions.length} questions.`;
+      await markFailed(testId, msg);
+      return { ok: false, error: msg, stage: 'AI_CALL' };
+    }
+
     const elapsed = Date.now() - reqStart;
     const budgetRemaining = MAX_DURATION_MS - elapsed;
     if (budgetRemaining < MINIMUM_REMAINING_BUDGET_MS) {
-      const msg = `Execution budget exhausted before batch ${batchNum} (elapsed=${elapsed}ms)`;
-      await markFailed(testId, msg);
-      return { ok: false, error: msg, stage: 'AI_CALL' };
+      return pauseAndContinue();
     }
 
     const payload = {
       model: OPENAI_MODEL,
       messages: [
         { role: 'system', content: buildSystemPrompt('STRICT') },
-        { role: 'user', content: buildBatchUserPrompt(batch, batchNum, batches.length, input, allQuestions) },
+        { role: 'user', content: buildBatchUserPrompt(batch, batchNum, batches.length, workingInput, allQuestions) },
       ],
       response_format: { type: 'json_object' },
       temperature: 0.4,
@@ -304,6 +504,9 @@ export async function generateFullPaper(
 
     const callResult = await callOpenAIOnce(payload, apiKey, budgetRemaining, corrId, batchNum);
     if (!callResult.ok) {
+      if (callResult.aborted) {
+        return pauseAndContinue();
+      }
       const msg = `Batch ${batchNum} OpenAI call failed: ${callResult.error}`;
       await markFailed(testId, msg);
       return { ok: false, error: msg, stage: 'AI_CALL' };
@@ -327,15 +530,29 @@ export async function generateFullPaper(
       return { ok: false, error: msg, stage: 'AI_CALL' };
     }
 
+    const orderCursor = allQuestions.length + 1;
     const batchQuestions = (aiResult.questions as AIQuestion[]).map((q, localIdx) => ({
       ...q,
       order: orderCursor + localIdx,
       category: batch.category,
       topic: batch.topicFocus,
     }));
-    orderCursor += batch.count;
+
+    try {
+      await saveBatch(testId, batchQuestions, orderCursor);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'DB write failed';
+      await markFailed(testId, `Failed to save batch ${batchNum}: ${msg}`);
+      return { ok: false, error: `Failed to save questions: ${msg}`, stage: 'DB_WRITE' };
+    }
+
     allQuestions.push(...batchQuestions);
     opts?.onBatchComplete?.(batchNum, batches.length, allQuestions.length);
+
+    const remainingAfterBatch = MAX_DURATION_MS - (Date.now() - reqStart);
+    if (batchIdx < batches.length - 1 && remainingAfterBatch < PAUSE_REMAINING_BUDGET_MS) {
+      return pauseAndContinue();
+    }
   }
 
   const dupWarning = detectLiteralDuplicates(allQuestions);
@@ -351,30 +568,25 @@ export async function generateFullPaper(
     return { ok: false, error: msg, stage: 'AI_CALL' };
   }
 
-  const generationMs = Date.now() - aiStart;
-  const sortedRows = allQuestions
-    .sort((a, b) => a.order - b.order)
-    .map((q, idx) => mapAIQuestionToDBRow(q, testId, idx + 1));
+  const generationMs = Date.now() - createdAt.getTime();
+  const titles = paperTitles(workingInput);
 
   try {
-    await db.$transaction(async (tx) => {
-      await tx.generatedQuestion.createMany({ data: sortedRows });
-      await tx.generatedTest.update({
-        where: { id: testId },
-        data: {
-          titleHi: titles.titleHi,
-          titleEn: titles.titleEn,
-          status: 'GENERATED',
-          generationMs,
-          errorMessage: null,
-        },
-      });
+    await db.generatedTest.update({
+      where: { id: testId },
+      data: {
+        titleHi: titles.titleHi,
+        titleEn: titles.titleEn,
+        status: 'GENERATED',
+        generationMs,
+        errorMessage: null,
+      },
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'DB write failed';
-    await markFailed(testId, `DB transaction failed: ${msg}`);
-    return { ok: false, error: `Failed to save questions: ${msg}`, stage: 'DB_WRITE' };
+    await markFailed(testId, `DB update failed: ${msg}`);
+    return { ok: false, error: `Failed to finalize paper: ${msg}`, stage: 'DB_WRITE' };
   }
 
-  return { ok: true, testId, slug, generationMs };
+  return { ok: true, continue: false, testId, slug, generationMs };
 }

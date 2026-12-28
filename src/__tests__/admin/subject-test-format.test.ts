@@ -194,13 +194,11 @@ describe('Batch order ranges', () => {
 // ─── 5. Stale GENERATING recovery — logic ────────────────────────────────────
 
 describe('Stale GENERATING recovery — threshold logic', () => {
-  it('16-minute threshold covers maxDuration=300s + retry budget with margin', () => {
-    const MAX_DURATION_S = 300;
-    const MAX_RETRY_BUDGET_S = 80;
-    const OVERHEAD_S = 30;
-    const worstCaseTotalS = MAX_DURATION_S + MAX_RETRY_BUDGET_S + OVERHEAD_S;
-    const thresholdS = 16 * 60;
-    expect(worstCaseTotalS).toBeLessThan(thresholdS);
+  it('20-minute threshold covers a 15-minute resumable full-paper run with margin', () => {
+    const WALL_CLOCK_S = 15 * 60;
+    const MARGIN_S = 5 * 60;
+    const thresholdS = 20 * 60;
+    expect(WALL_CLOCK_S + MARGIN_S).toBe(thresholdS);
   });
 
   it('only GENERATING status qualifies for stale recovery (not GENERATED, READY, PUBLISHED)', () => {
@@ -220,9 +218,9 @@ describe('Stale GENERATING recovery — threshold logic', () => {
     expect(recoveryStatus).toBe('DRAFT');
   });
 
-  it('stale threshold is exactly 16 minutes', () => {
-    const thresholdMs = 16 * 60 * 1000;
-    expect(thresholdMs).toBe(960_000);
+  it('stale threshold is exactly 20 minutes', () => {
+    const thresholdMs = 20 * 60 * 1000;
+    expect(thresholdMs).toBe(1_200_000);
   });
 });
 

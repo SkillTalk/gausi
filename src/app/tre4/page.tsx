@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { tre4TopicGroups } from '@/content/exams/tre4/topics';
-import { getPublishedDbTests } from '@/lib/test-provider';
+import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 import { RecentAttempts } from '@/components/RecentAttempts';
 
 // ISR: revalidate every 60 s. Data-level cache in getPublishedDbTests
@@ -24,8 +24,10 @@ export default async function TRE4Page() {
   };
 
   let dbTests: TestCard[] = [];
+  let paidPapers: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   try {
     dbTests = await getPublishedDbTests({ exam: 'BPSC TRE 4' });
+    paidPapers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
   } catch { /* DB unavailable — graceful degradation */ }
 
   const staticCards: TestCard[] = tre4Tests.map((t) => ({
@@ -89,6 +91,28 @@ export default async function TRE4Page() {
               <Link href={`/tre4/${latestTest.slug}/instructions`} className="btn-primary whitespace-nowrap">
                 Start Test →
               </Link>
+            </div>
+          </section>
+        )}
+
+        {paidPapers.length > 0 && (
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-slate-900">Paid Full Papers</h2>
+              <Link href="/paid" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">All Paid Tests →</Link>
+            </div>
+            <div className="flex flex-col gap-3">
+              {paidPapers.map((test) => (
+                <Link key={test.id} href={`/paid/paper/${test.slug}`} className="card-hover p-4 flex items-center gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-slate-800 truncate">{test.title}</div>
+                    <div className="text-xs text-slate-500">
+                      {test.subject} • {test.totalQuestions}Q • {test.durationMinutes} min • ₹{(test.pricePaise / 100).toFixed(0)}
+                    </div>
+                  </div>
+                  <span className="btn-secondary text-xs py-1.5 px-3 whitespace-nowrap">Unlock</span>
+                </Link>
+              ))}
             </div>
           </section>
         )}

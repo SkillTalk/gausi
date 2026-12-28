@@ -156,6 +156,9 @@ export default function AdminSubjectTestsPage() {
           if (typeof msg.testId === 'string' && msg.testId) {
             lastTestId = msg.testId;
           }
+          if (typeof msg.sessionStartedAt === 'number') {
+            sessionStartedAt = msg.sessionStartedAt;
+          }
           if (msg.stage === 'starting') {
             setGenProgress(`Starting generation… (batch 0/${(msg.totalBatches as number) ?? 10})`);
           } else if (msg.stage === 'started') {
@@ -200,11 +203,14 @@ export default function AdminSubjectTestsPage() {
       };
 
       let resumeTestId: string | undefined;
+      let sessionStartedAt: number | undefined;
       let doneTestId: string | null = null;
       const maxSteps = testFormat === 'FULL_PAPER' ? 8 : 1;
 
       for (let step = 0; step < maxSteps; step++) {
-        const requestBody = resumeTestId ? { ...body, testId: resumeTestId } : body;
+        const requestBody = resumeTestId
+          ? { ...body, testId: resumeTestId, sessionStartedAt }
+          : body;
         let res: Response;
         try {
           res = await fetch('/api/admin/subject-tests/generate', {

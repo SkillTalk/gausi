@@ -15,7 +15,7 @@ export const maxDuration = 300;
 
 import { NextResponse } from 'next/server';
 import { generateTest, generateTestBatched } from '@/lib/admin/generation.service';
-import { findResumableFullPaper, generateFullPaper } from '@/lib/admin/full-paper-generation.service';
+import { findResumableFullPaper, generateFullPaper, FULL_PAPER_WALL_CLOCK_MS } from '@/lib/admin/full-paper-generation.service';
 import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import { SUBJECT_SERIES_CATEGORIES } from '@/content/exams/tre4/subjects';
 import {
@@ -139,6 +139,15 @@ function validateCustomPracticeInput(b: Record<string, unknown>): Validated<Gene
   };
 }
 
+function readSessionStartedAt(value: unknown, isContinue: boolean): number {
+  const now = Date.now();
+  if (!isContinue) return now;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return now;
+  if (value > now + 5_000) return now;
+  if (now - value > FULL_PAPER_WALL_CLOCK_MS + 60_000) return value;
+  return value;
+}
+
 export async function POST(request: Request) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
@@ -169,6 +178,7 @@ export async function POST(request: Request) {
     const { data: input } = validation;
     const requestedResumeId = typeof b.testId === 'string' ? b.testId.trim() : '';
     const resumeTestId = requestedResumeId || (await findResumableFullPaper(input)) || '';
+    const sessionStartedAt = readSessionStartedAt(b.sessionStartedAt, Boolean(requestedResumeId));
 
     const encoder = new TextEncoder();
     const stream = new TransformStream<Uint8Array, Uint8Array>();
@@ -182,11 +192,20 @@ export async function POST(request: Request) {
           stage: 'starting',
           totalBatches: input.paperLevel === 'CLASS_1_5' ? 10 : 11,
           resume: Boolean(resumeTestId),
+          sessionStartedAt,
         });
         const result = await generateFullPaper(input, apiKey, {
           resumeTestId: resumeTestId || undefined,
+          sessionStartedAt,
           onStarted: (testId, slug, totalBatches, completedQuestions) => {
-            void send({ stage: 'started', testId, slug, totalBatches, totalQuestions: completedQuestions });
+            void send({
+              stage: 'started',
+              testId,
+              slug,
+              totalBatches,
+              totalQuestions: completedQuestions,
+              sessionStartedAt,
+            });
           },
           onBatchComplete: (batchNum, totalBatches, totalQuestions) => {
             void send({ stage: 'batch_complete', batch: batchNum, totalBatches, totalQuestions });
@@ -203,6 +222,7 @@ export async function POST(request: Request) {
             completedQuestions: result.completedQuestions,
             nextBatch: result.nextBatch,
             totalBatches: result.totalBatches,
+            sessionStartedAt,
           });
         } else {
           await send({

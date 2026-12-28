@@ -548,11 +548,13 @@ export async function generateFullPaper(
   apiKey: string,
   opts?: {
     resumeTestId?: string;
+    sessionStartedAt?: number;
     onStarted?: (testId: string, slug: string, totalBatches: number, completedQuestions: number) => void;
     onBatchComplete?: (batchNum: number, totalBatches: number, totalQuestions: number) => void;
   },
 ): Promise<FullPaperGenerationResult> {
   const reqStart = Date.now();
+  const sessionStartedAt = opts?.sessionStartedAt ?? reqStart;
   const corrId = `paper-${Date.now().toString(36)}`;
 
   let testId: string;
@@ -686,9 +688,9 @@ export async function generateFullPaper(
   for (let batchIdx = startBatchIdx; batchIdx < batches.length; batchIdx++) {
     const batch = batches[batchIdx];
     const batchNum = batchIdx + 1;
-    const wallElapsed = Date.now() - createdAt.getTime();
+    const wallElapsed = Date.now() - sessionStartedAt;
     if (wallElapsed >= FULL_PAPER_WALL_CLOCK_MS) {
-      const msg = `Full paper generation exceeded the 15 minute limit after ${allQuestions.length} questions.`;
+      const msg = `This generation attempt exceeded the 15 minute limit after ${allQuestions.length} questions. Generate again to continue from the saved questions.`;
       await markFailed(testId, msg);
       return { ok: false, error: msg, stage: 'AI_CALL' };
     }

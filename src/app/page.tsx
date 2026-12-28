@@ -15,7 +15,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: { absolute: 'BPSC TRE 4 Mock Test — 150 प्रश्न, 150 मिनट | GAUSI' },
+  title: { absolute: 'BPSC TRE 4 Mock Test | GAUSI' },
   description:
     'BPSC TRE 4 mock test for Bihar teacher exam. Choose Class 1–5, 6–8, 9–10 or 11–12 and practise full papers: 150 questions, 150 marks, 150 minutes.',
   alternates: { canonical: '/' },

@@ -1,5 +1,7 @@
 /**
  * Loads previously generated full-paper questions for one uniqueness series.
+ * Incomplete GENERATING/DRAFT papers are excluded so a stopped attempt cannot
+ * block the next paper or force extra GPT replacement calls.
  *
  * Server-only. Never import in client components.
  */
@@ -20,7 +22,7 @@ export async function loadSeriesQuestionBank(opts: {
         paperFormat: 'FULL_PAPER',
         paperLevel: opts.paperLevel,
         category: opts.category,
-        status: { in: ['GENERATING', 'GENERATED', 'VALIDATING', 'VALIDATION_FAILED', 'READY', 'SCHEDULED', 'PUBLISHED'] },
+        status: { in: ['GENERATED', 'VALIDATING', 'VALIDATION_FAILED', 'READY', 'SCHEDULED', 'PUBLISHED'] },
         ...(opts.excludeTestId ? { id: { not: opts.excludeTestId } } : {}),
       },
     },

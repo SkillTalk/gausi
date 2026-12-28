@@ -12,6 +12,10 @@
  * New questions must stay unique within the same class and subject series.
  * Duplicate questions are rejected and regenerated before the batch is saved.
  *
+ * If a paper stops mid-way, the next Generate click resumes that same paper
+ * from the saved questions. A short lease stops a second request from calling
+ * GPT for a paper that is already being generated.
+ *
  * Server-only. Never import in client components.
  */
 
@@ -49,6 +53,7 @@ const OPENAI_MODEL = 'gpt-4o';
 const MINIMUM_REMAINING_BUDGET_MS = 45_000;
 const PAUSE_REMAINING_BUDGET_MS = 90_000;
 const MAX_DURATION_MS = 295_000;
+const GENERATION_LEASE_MS = 6 * 60 * 1000;
 export const FULL_PAPER_WALL_CLOCK_MS = 15 * 60 * 1000;
 
 export type FullPaperInput = {
@@ -193,8 +198,53 @@ function detectLiteralDuplicates(questions: AIQuestion[]): string | null {
 
 async function markFailed(testId: string, errorMessage: string): Promise<void> {
   await db.generatedTest
-    .update({ where: { id: testId }, data: { status: 'DRAFT', errorMessage } })
+    .update({
+      where: { id: testId },
+      data: { status: 'DRAFT', errorMessage, generationLeaseUntil: null },
+    })
     .catch(() => {});
+}
+
+async function claimGenerationLease(testId: string): Promise<boolean> {
+  const now = new Date();
+  const claimed = await db.generatedTest.updateMany({
+    where: {
+      id: testId,
+      OR: [{ generationLeaseUntil: null }, { generationLeaseUntil: { lt: now } }],
+    },
+    data: {
+      status: 'GENERATING',
+      errorMessage: null,
+      generationLeaseUntil: new Date(now.getTime() + GENERATION_LEASE_MS),
+    },
+  });
+  return claimed.count === 1;
+}
+
+async function refreshGenerationLease(testId: string): Promise<void> {
+  await db.generatedTest
+    .update({
+      where: { id: testId },
+      data: { generationLeaseUntil: new Date(Date.now() + GENERATION_LEASE_MS) },
+    })
+    .catch(() => {});
+}
+
+async function clearGenerationLease(testId: string): Promise<void> {
+  await db.generatedTest
+    .update({
+      where: { id: testId },
+      data: { generationLeaseUntil: null },
+    })
+    .catch(() => {});
+}
+
+async function loadSavedQuestions(testId: string): Promise<AIQuestion[]> {
+  const rows = await db.generatedQuestion.findMany({
+    where: { testId },
+    orderBy: { order: 'asc' },
+  });
+  return rows.map(dbQuestionToAI);
 }
 
 function paperTitles(input: FullPaperInput): { titleHi: string; titleEn: string } {
@@ -521,26 +571,28 @@ async function saveBatch(
 }
 
 export async function findResumableFullPaper(input: FullPaperInput): Promise<string | null> {
-  const draft = await db.generatedTest.findFirst({
+  const category = paperCategory(input.paperLevel, input.category);
+  const latest = await db.generatedTest.findFirst({
     where: {
       exam: input.exam,
       paperFormat: 'FULL_PAPER',
       paperLevel: input.paperLevel,
-      category: input.category,
+      category,
       paperLanguage: input.language,
       difficulty: input.difficulty,
-      status: 'DRAFT',
     },
-    orderBy: { updatedAt: 'desc' },
+    orderBy: { createdAt: 'desc' },
     include: { _count: { select: { questions: true } } },
   });
-  if (!draft) return null;
+  if (!latest) return null;
+  if (latest.status !== 'DRAFT' && latest.status !== 'GENERATING') return null;
 
-  const saved = draft._count.questions;
-  if (saved <= 0 || saved >= FULL_PAPER_QUESTIONS) return null;
+  const saved = latest._count.questions;
+  if (saved >= FULL_PAPER_QUESTIONS) return latest.id;
+  if (saved === 0) return latest.id;
 
   const batches = buildFullPaperBatches(input.paperLevel, input.language, input.subjectLabel);
-  return nextFullPaperBatchIndex(batches, saved) === null ? null : draft.id;
+  return nextFullPaperBatchIndex(batches, saved) === null ? null : latest.id;
 }
 
 export async function generateFullPaper(
@@ -604,12 +656,6 @@ export async function generateFullPaper(
     createdAt = existing.createdAt;
     allQuestions = existing.questions.map(dbQuestionToAI);
 
-    if (existing.status !== 'GENERATING') {
-      await db.generatedTest.update({
-        where: { id: testId },
-        data: { status: 'GENERATING', errorMessage: null },
-      });
-    }
   } else {
     const category = paperCategory(input.paperLevel, input.category);
     const titles = paperTitles(input);
@@ -659,6 +705,22 @@ export async function generateFullPaper(
     return { ok: false, error: `Paper blueprint has ${plannedCount} questions, expected ${FULL_PAPER_QUESTIONS}.`, stage: 'SETUP' };
   }
 
+  const claimed = await claimGenerationLease(testId);
+  if (!claimed) {
+    const savedNow = await db.generatedQuestion.count({ where: { testId } });
+    opts?.onStarted?.(testId, slug, batches.length, savedNow);
+    return {
+      ok: true,
+      continue: true,
+      testId,
+      slug,
+      completedQuestions: savedNow,
+      nextBatch: (nextFullPaperBatchIndex(batches, savedNow) ?? batches.length) + 1,
+      totalBatches: batches.length,
+    };
+  }
+
+  allQuestions = await loadSavedQuestions(testId);
   const startBatchIdx = nextFullPaperBatchIndex(batches, allQuestions.length);
   if (startBatchIdx === null) {
     const msg = `Saved question count ${allQuestions.length} is not on a batch boundary.`;
@@ -675,19 +737,35 @@ export async function generateFullPaper(
     excludeTestId: testId,
   });
 
-  const pauseAndContinue = (): FullPaperContinue => ({
-    ok: true,
-    continue: true,
-    testId,
-    slug,
-    completedQuestions: allQuestions.length,
-    nextBatch: (nextFullPaperBatchIndex(batches, allQuestions.length) ?? batches.length) + 1,
-    totalBatches: batches.length,
-  });
+  const pauseAndContinue = async (): Promise<FullPaperContinue> => {
+    await clearGenerationLease(testId);
+    return {
+      ok: true,
+      continue: true,
+      testId,
+      slug,
+      completedQuestions: allQuestions.length,
+      nextBatch: (nextFullPaperBatchIndex(batches, allQuestions.length) ?? batches.length) + 1,
+      totalBatches: batches.length,
+    };
+  };
 
   for (let batchIdx = startBatchIdx; batchIdx < batches.length; batchIdx++) {
     const batch = batches[batchIdx];
     const batchNum = batchIdx + 1;
+    allQuestions = await loadSavedQuestions(testId);
+    const resumeIdx = nextFullPaperBatchIndex(batches, allQuestions.length);
+    if (resumeIdx === null) {
+      const msg = `Saved question count ${allQuestions.length} is not on a batch boundary.`;
+      await markFailed(testId, msg);
+      return { ok: false, error: msg, stage: 'SETUP' };
+    }
+    if (resumeIdx > batchIdx) {
+      batchIdx = resumeIdx - 1;
+      continue;
+    }
+    if (resumeIdx === batches.length) break;
+
     const wallElapsed = Date.now() - sessionStartedAt;
     if (wallElapsed >= FULL_PAPER_WALL_CLOCK_MS) {
       const msg = `This generation attempt exceeded the 15 minute limit after ${allQuestions.length} questions. Generate again to continue from the saved questions.`;
@@ -698,8 +776,10 @@ export async function generateFullPaper(
     const elapsed = Date.now() - reqStart;
     const budgetRemaining = MAX_DURATION_MS - elapsed;
     if (budgetRemaining < MINIMUM_REMAINING_BUDGET_MS) {
-      return pauseAndContinue();
+      return await pauseAndContinue();
     }
+
+    await refreshGenerationLease(testId);
 
     const payload = {
       model: OPENAI_MODEL,
@@ -715,7 +795,7 @@ export async function generateFullPaper(
     const callResult = await callOpenAIOnce(payload, apiKey, budgetRemaining, corrId, batchNum);
     if (!callResult.ok) {
       if (callResult.aborted) {
-        return pauseAndContinue();
+        return await pauseAndContinue();
       }
       const msg = `Batch ${batchNum} OpenAI call failed: ${callResult.error}`;
       await markFailed(testId, msg);
@@ -762,7 +842,7 @@ export async function generateFullPaper(
     });
     if (!uniqueBatch.ok) {
       if (uniqueBatch.aborted) {
-        return pauseAndContinue();
+        return await pauseAndContinue();
       }
       await markFailed(testId, uniqueBatch.error);
       return { ok: false, error: uniqueBatch.error, stage: 'AI_CALL' };
@@ -777,12 +857,13 @@ export async function generateFullPaper(
       return { ok: false, error: `Failed to save questions: ${msg}`, stage: 'DB_WRITE' };
     }
 
-    allQuestions.push(...batchQuestions);
+    allQuestions = await loadSavedQuestions(testId);
+    await refreshGenerationLease(testId);
     opts?.onBatchComplete?.(batchNum, batches.length, allQuestions.length);
 
     const remainingAfterBatch = MAX_DURATION_MS - (Date.now() - reqStart);
     if (batchIdx < batches.length - 1 && remainingAfterBatch < PAUSE_REMAINING_BUDGET_MS) {
-      return pauseAndContinue();
+      return await pauseAndContinue();
     }
   }
 
@@ -822,6 +903,7 @@ export async function generateFullPaper(
         status: 'GENERATED',
         generationMs,
         errorMessage: null,
+        generationLeaseUntil: null,
       },
     });
   } catch (err) {

@@ -8,11 +8,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockGenerateFullPaper = vi.fn();
+const mockFindResumableFullPaper = vi.fn();
 const mockGenerateTest = vi.fn();
 const mockGenerateTestBatched = vi.fn();
 
 vi.mock('@/lib/admin/full-paper-generation.service', () => ({
   generateFullPaper: (...args: unknown[]) => mockGenerateFullPaper(...args),
+  findResumableFullPaper: (...args: unknown[]) => mockFindResumableFullPaper(...args),
+  FULL_PAPER_WALL_CLOCK_MS: 15 * 60 * 1000,
 }));
 
 vi.mock('@/lib/admin/generation.service', () => ({
@@ -77,6 +80,7 @@ describe('FULL_PAPER routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGenerateFullPaper.mockResolvedValue(makeSuccess());
+    mockFindResumableFullPaper.mockResolvedValue(null);
     process.env.OPENAI_API_KEY = 'sk-test';
   });
 
@@ -112,6 +116,14 @@ describe('FULL_PAPER routing', () => {
     await readNdjson(res);
     const opts = mockGenerateFullPaper.mock.calls[0][2] as { resumeTestId?: string };
     expect(opts.resumeTestId).toBe('paper-resume-1');
+  });
+
+  it('resumes an unfinished paper when Generate is clicked again', async () => {
+    mockFindResumableFullPaper.mockResolvedValue('paper-incomplete-1');
+    const res = await POST(makeRequest(BASE_FULL));
+    await readNdjson(res);
+    const opts = mockGenerateFullPaper.mock.calls[0][2] as { resumeTestId?: string };
+    expect(opts.resumeTestId).toBe('paper-incomplete-1');
   });
 
   it('streams continue so the client can resume within the Hobby limit', async () => {
@@ -282,6 +294,7 @@ describe('Unknown or malformed testFormat', () => {
     vi.clearAllMocks();
     mockGenerateTest.mockResolvedValue(makeSuccess());
     mockGenerateFullPaper.mockResolvedValue(makeSuccess());
+    mockFindResumableFullPaper.mockResolvedValue(null);
     process.env.OPENAI_API_KEY = 'sk-test';
   });
 

@@ -123,7 +123,7 @@ export default function AdminSubjectTestsPage() {
 
       const readGenerateResponse = async (
         res: Response,
-      ): Promise<{ doneTestId: string | null; continueTestId: string | null; lastTestId: string | null; failed: boolean }> => {
+      ): Promise<{ doneTestId: string | null; continueTestId: string | null; lastTestId: string | null; completedQuestions: number | null; failed: boolean }> => {
         if (!res.ok || !res.body) {
           let errMsg = `Server error (HTTP ${res.status}).`;
           try {
@@ -131,7 +131,7 @@ export default function AdminSubjectTestsPage() {
             if (d.error) errMsg = d.error;
           } catch { /* ignore */ }
           setGenError(errMsg);
-          return { doneTestId: null, continueTestId: null, lastTestId: null, failed: true };
+          return { doneTestId: null, continueTestId: null, lastTestId: null, completedQuestions: null, failed: true };
         }
 
         const contentType = res.headers.get('Content-Type') ?? '';
@@ -139,9 +139,9 @@ export default function AdminSubjectTestsPage() {
           const data = await res.json() as { testId?: string; error?: string };
           if (!data.testId) {
             setGenError(data.error ?? 'Generation failed. Please try again.');
-            return { doneTestId: null, continueTestId: null, lastTestId: null, failed: true };
+            return { doneTestId: null, continueTestId: null, lastTestId: null, completedQuestions: null, failed: true };
           }
-          return { doneTestId: data.testId, continueTestId: null, lastTestId: data.testId, failed: false };
+          return { doneTestId: data.testId, continueTestId: null, lastTestId: data.testId, completedQuestions: null, failed: false };
         }
 
         const reader = res.body.getReader();
@@ -150,6 +150,7 @@ export default function AdminSubjectTestsPage() {
         let doneTestId: string | null = null;
         let continueTestId: string | null = null;
         let lastTestId: string | null = null;
+        let completedQuestions: number | null = null;
         let failed = false;
 
         const handleMessage = (msg: Record<string, unknown>) => {
@@ -172,6 +173,7 @@ export default function AdminSubjectTestsPage() {
             setGenProgress(`Batch ${b}/${total} complete — ${msg.totalQuestions as number} questions generated`);
           } else if (msg.stage === 'continue') {
             continueTestId = msg.testId as string;
+            completedQuestions = typeof msg.completedQuestions === 'number' ? msg.completedQuestions : completedQuestions;
             setGenProgress(
               `Saved ${msg.completedQuestions as number} questions. Continuing generation…`,
             );
@@ -199,15 +201,18 @@ export default function AdminSubjectTestsPage() {
           }
         }
 
-        return { doneTestId, continueTestId, lastTestId, failed };
+        return { doneTestId, continueTestId, lastTestId, completedQuestions, failed };
       };
 
       let resumeTestId: string | undefined;
       let sessionStartedAt: number | undefined;
       let doneTestId: string | null = null;
+      let lastCompletedQuestions = -1;
+      let busyRetries = 0;
       const maxSteps = testFormat === 'FULL_PAPER' ? 8 : 1;
+      const maxBusyRetries = 80;
 
-      for (let step = 0; step < maxSteps; step++) {
+      for (let step = 0; step < maxSteps + maxBusyRetries; step++) {
         const requestBody = resumeTestId
           ? { ...body, testId: resumeTestId, sessionStartedAt }
           : body;
@@ -219,7 +224,7 @@ export default function AdminSubjectTestsPage() {
             body: JSON.stringify(requestBody),
           });
         } catch {
-          if (resumeTestId && step < maxSteps - 1) {
+          if (resumeTestId && step < maxSteps + maxBusyRetries - 1) {
             setGenProgress('Connection dropped. Continuing from the last saved batch…');
             continue;
           }
@@ -236,9 +241,26 @@ export default function AdminSubjectTestsPage() {
         }
         if (result.continueTestId) {
           resumeTestId = result.continueTestId;
+          const completed = result.completedQuestions ?? lastCompletedQuestions;
+          if (completed <= lastCompletedQuestions) {
+            busyRetries += 1;
+            if (busyRetries > maxBusyRetries) {
+              setGenError('Generation is still running. Please wait a minute and try again.');
+              return;
+            }
+            setGenProgress(
+              completed > 0
+                ? `Saved ${completed} questions. Waiting for the current batch to finish…`
+                : 'Generation is already running. Waiting to continue…',
+            );
+            await new Promise<void>((resolve) => setTimeout(resolve, 5000));
+          } else {
+            busyRetries = 0;
+            lastCompletedQuestions = completed;
+          }
           continue;
         }
-        if (resumeTestId && step < maxSteps - 1) {
+        if (resumeTestId && step < maxSteps + maxBusyRetries - 1) {
           setGenProgress('Generation paused. Continuing from the last saved batch…');
           continue;
         }

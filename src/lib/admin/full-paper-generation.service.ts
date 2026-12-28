@@ -453,7 +453,7 @@ async function uniquifyBatch(opts: {
     return {
       ok: false,
       error:
-        'Could not generate unique questions for this class and subject series. Unique syllabus questions may be exhausted.',
+        'This batch repeated similar questions after 3 attempts. Generate the paper again; the syllabus is not exhausted.',
     };
   }
 

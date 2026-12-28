@@ -53,6 +53,7 @@ function languageScope(language: PaperLanguage, half: 'English' | PaperLanguage)
       ? 'Cover grammar, vocabulary, comprehension, sentence correction, and classroom-level usage of English.'
       : `Cover grammar, vocabulary, comprehension, sentence correction, and classroom-level usage of ${half}.`,
     'Questions should match a school-teacher qualifying language paper, not literary research.',
+    'Put the tested word, sentence, or passage inside the question text. Do not write only "choose the synonym" or "सही पर्यायवाची चुनिए".',
     SOURCE_RULES,
   ].join('\n');
 }

@@ -84,6 +84,38 @@ describe('question uniqueness', () => {
     expect(findDuplicateQuestion(candidate, [existing])).toBeNull();
   });
 
+  it('does not treat different Hindi synonym questions as duplicates', () => {
+    const existing = q({
+      category: 'Language — Hindi',
+      questionEn: "Choose the correct synonym of 'happy'.",
+      questionHi: "निम्नलिखित में से 'खुश' का सही पर्यायवाची चुनिए।",
+      optionAEn: 'joyful',
+      correctOption: 'A',
+    });
+    const candidate = q({
+      category: 'Language — Hindi',
+      questionEn: "Choose the correct synonym of 'sad'.",
+      questionHi: "निम्नलिखित में से 'दुखी' का सही पर्यायवाची चुनिए।",
+      optionAEn: 'sorrowful',
+      correctOption: 'A',
+    });
+    expect(findDuplicateQuestion(candidate, [existing])).toBeNull();
+  });
+
+  it('does not treat different spelling questions as duplicates', () => {
+    const existing = q({
+      category: 'Language — English',
+      questionEn: 'Identify the correctly spelled word: accomodate.',
+      questionHi: 'सही वर्तनी वाला शब्द पहचानिए: accomodate.',
+    });
+    const candidate = q({
+      category: 'Language — English',
+      questionEn: 'Identify the correctly spelled word: occurrence.',
+      questionHi: 'सही वर्तनी वाला शब्द पहचानिए: occurrence.',
+    });
+    expect(findDuplicateQuestion(candidate, [existing])).toBeNull();
+  });
+
   it('flags a later question in the same batch when it repeats an earlier one', () => {
     const questions = [
       q({

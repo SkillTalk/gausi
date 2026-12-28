@@ -655,7 +655,7 @@ async function repairSavedDuplicates(opts: {
   | { ok: true; questions: AIQuestion[] }
   | { ok: false; error: string; aborted?: boolean }
 > {
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 40; attempt++) {
     const questions = await loadSavedQuestions(opts.testId);
     const duplicateIndexes = findBatchDuplicateIndexes(
       questions.map(toBankQuestion),
@@ -671,24 +671,32 @@ async function repairSavedDuplicates(opts: {
     }
 
     const firstIndex = duplicateIndexes[0];
-    const target = questions[firstIndex];
-    const located = batchForOrder(opts.batches, target.order);
+    const located = batchForOrder(opts.batches, questions[firstIndex].order);
     if (!located) {
-      return { ok: false, error: `Could not find the batch for question ${target.order}.` };
+      return { ok: false, error: `Could not find the batch for question ${questions[firstIndex].order}.` };
     }
 
-    const keptQuestions = questions.filter((_, index) => index !== firstIndex);
-    const match = findDuplicateQuestion(toBankQuestion(target), [
-      ...opts.seriesBank,
-      ...keptQuestions.map(toBankQuestion),
-    ]);
-    const askCount = 3;
+    const batchDuplicateIndexes = duplicateIndexes
+      .filter((index) => batchForOrder(opts.batches, questions[index].order)?.batchNumber === located.batchNumber)
+      .slice(0, 8);
+    const keptQuestions = questions.filter((_, index) => !batchDuplicateIndexes.includes(index));
+    const rejected = batchDuplicateIndexes.map((index) => {
+      const question = questions[index];
+      const match = findDuplicateQuestion(toBankQuestion(question), [
+        ...opts.seriesBank,
+        ...keptQuestions.map(toBankQuestion),
+      ]);
+      return { question, match };
+    });
+    const askCount = batchDuplicateIndexes.length + 2;
     const collisionBlock = [
       '',
       'REPLACEMENT TASK: the questions below were rejected because they repeat an earlier question.',
       'Write different facts. Do not rephrase a rejected question or the question it collided with.',
-      `1. REJECTED: ${target.questionEn}`,
-      `   ALREADY USED: ${match?.existing.questionEn ?? 'another question on this paper'}`,
+      ...rejected.map((item, i) => {
+        const collided = item.match?.existing.questionEn ?? 'another question on this paper';
+        return `${i + 1}. REJECTED: ${item.question.questionEn}\n   ALREADY USED: ${collided}`;
+      }),
       '',
     ].join('\n');
 
@@ -740,36 +748,47 @@ async function repairSavedDuplicates(opts: {
     if (!structVal.valid) continue;
 
     const acceptedBank = [...opts.seriesBank, ...keptQuestions.map(toBankQuestion)];
-    const replacement = (aiResult.questions as AIQuestion[]).find((candidate) => {
+    const replacements: AIQuestion[] = [];
+    for (const candidate of aiResult.questions as AIQuestion[]) {
       const next = {
         ...candidate,
         category: located.batch.category,
         topic: located.batch.topicFocus,
       };
-      return !findDuplicateQuestion(toBankQuestion(next), acceptedBank);
-    });
-    if (!replacement) continue;
+      if (findDuplicateQuestion(toBankQuestion(next), acceptedBank)) continue;
+      replacements.push(next);
+      acceptedBank.push(toBankQuestion(next));
+      if (replacements.length === batchDuplicateIndexes.length) break;
+    }
+    if (replacements.length === 0) continue;
 
-    await replaceSavedQuestion(opts.testId, {
-      ...replacement,
-      order: target.order,
-      category: located.batch.category,
-      topic: located.batch.topicFocus,
-    });
+    for (let i = 0; i < replacements.length; i++) {
+      const target = questions[batchDuplicateIndexes[i]];
+      await replaceSavedQuestion(opts.testId, {
+        ...replacements[i],
+        order: target.order,
+        category: located.batch.category,
+        topic: located.batch.topicFocus,
+      });
+    }
   }
 
+  const remainingQuestions = await loadSavedQuestions(opts.testId);
   const remaining = findBatchDuplicateIndexes(
-    (await loadSavedQuestions(opts.testId)).map(toBankQuestion),
+    remainingQuestions.map(toBankQuestion),
     opts.seriesBank,
   );
   if (remaining.length > 0) {
+    if (opts.budgetRemainingMs() < MINIMUM_REMAINING_BUDGET_MS) {
+      return { ok: false, error: 'OpenAI call ran out of request budget', aborted: true };
+    }
     return {
       ok: false,
-      error: `Question ${remaining[0] + 1} still repeated another question after replacements. Generate again to continue this paper.`,
+      error: `Question ${remainingQuestions[remaining[0]].order} still repeated another question after replacements. Generate again to continue this paper.`,
     };
   }
 
-  return { ok: true, questions: await loadSavedQuestions(opts.testId) };
+  return { ok: true, questions: remainingQuestions };
 }
 
 async function saveBatch(

@@ -599,6 +599,179 @@ async function uniquifyBatch(opts: {
   return { ok: true, questions: resolved };
 }
 
+function batchForOrder(
+  batches: PaperBatchSpec[],
+  order: number,
+): { batch: PaperBatchSpec; batchNumber: number } | null {
+  let cursor = 0;
+  for (let i = 0; i < batches.length; i++) {
+    cursor += batches[i].count;
+    if (order <= cursor) return { batch: batches[i], batchNumber: i + 1 };
+  }
+  return null;
+}
+
+async function replaceSavedQuestion(
+  testId: string,
+  question: AIQuestion,
+): Promise<void> {
+  const row = mapAIQuestionToDBRow(question, testId, question.order);
+  await db.generatedQuestion.update({
+    where: { testId_order: { testId, order: question.order } },
+    data: {
+      category: row.category,
+      topic: row.topic,
+      difficulty: row.difficulty,
+      questionType: row.questionType,
+      questionHi: row.questionHi,
+      optionAHi: row.optionAHi,
+      optionBHi: row.optionBHi,
+      optionCHi: row.optionCHi,
+      optionDHi: row.optionDHi,
+      optionEHi: row.optionEHi,
+      explanationHi: row.explanationHi,
+      questionEn: row.questionEn,
+      optionAEn: row.optionAEn,
+      optionBEn: row.optionBEn,
+      optionCEn: row.optionCEn,
+      optionDEn: row.optionDEn,
+      optionEEn: row.optionEEn,
+      explanationEn: row.explanationEn,
+      correctOption: row.correctOption,
+      questionVersion: { increment: 1 },
+    },
+  });
+}
+
+async function repairSavedDuplicates(opts: {
+  testId: string;
+  batches: PaperBatchSpec[];
+  input: FullPaperInput;
+  seriesBank: BankQuestion[];
+  apiKey: string;
+  corrId: string;
+  budgetRemainingMs: () => number;
+}): Promise<
+  | { ok: true; questions: AIQuestion[] }
+  | { ok: false; error: string; aborted?: boolean }
+> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const questions = await loadSavedQuestions(opts.testId);
+    const duplicateIndexes = findBatchDuplicateIndexes(
+      questions.map(toBankQuestion),
+      opts.seriesBank,
+    );
+    if (duplicateIndexes.length === 0) {
+      return { ok: true, questions };
+    }
+
+    const budgetRemainingMs = opts.budgetRemainingMs();
+    if (budgetRemainingMs < MINIMUM_REMAINING_BUDGET_MS) {
+      return { ok: false, error: 'OpenAI call ran out of request budget', aborted: true };
+    }
+
+    const firstIndex = duplicateIndexes[0];
+    const target = questions[firstIndex];
+    const located = batchForOrder(opts.batches, target.order);
+    if (!located) {
+      return { ok: false, error: `Could not find the batch for question ${target.order}.` };
+    }
+
+    const keptQuestions = questions.filter((_, index) => index !== firstIndex);
+    const match = findDuplicateQuestion(toBankQuestion(target), [
+      ...opts.seriesBank,
+      ...keptQuestions.map(toBankQuestion),
+    ]);
+    const askCount = 3;
+    const collisionBlock = [
+      '',
+      'REPLACEMENT TASK: the questions below were rejected because they repeat an earlier question.',
+      'Write different facts. Do not rephrase a rejected question or the question it collided with.',
+      `1. REJECTED: ${target.questionEn}`,
+      `   ALREADY USED: ${match?.existing.questionEn ?? 'another question on this paper'}`,
+      '',
+    ].join('\n');
+
+    const payload = {
+      model: OPENAI_MODEL,
+      messages: [
+        { role: 'system', content: buildSystemPrompt('STRICT') },
+        {
+          role: 'user',
+          content:
+            buildBatchUserPrompt(
+              located.batch,
+              located.batchNumber,
+              opts.batches.length,
+              opts.input,
+              keptQuestions,
+              opts.seriesBank,
+              askCount,
+            ) + collisionBlock,
+        },
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.8,
+      max_tokens: 16000,
+    };
+
+    const callResult = await callOpenAIOnce(
+      payload,
+      opts.apiKey,
+      budgetRemainingMs,
+      opts.corrId,
+      located.batchNumber,
+    );
+    if (!callResult.ok) {
+      if (callResult.aborted) {
+        return { ok: false, error: callResult.error, aborted: true };
+      }
+      continue;
+    }
+
+    let aiResult: AIGenerationResult;
+    try {
+      aiResult = JSON.parse(callResult.data.choices?.[0]?.message?.content ?? '') as AIGenerationResult;
+    } catch {
+      continue;
+    }
+
+    const structVal = validateAIOutput(aiResult, askCount);
+    if (!structVal.valid) continue;
+
+    const acceptedBank = [...opts.seriesBank, ...keptQuestions.map(toBankQuestion)];
+    const replacement = (aiResult.questions as AIQuestion[]).find((candidate) => {
+      const next = {
+        ...candidate,
+        category: located.batch.category,
+        topic: located.batch.topicFocus,
+      };
+      return !findDuplicateQuestion(toBankQuestion(next), acceptedBank);
+    });
+    if (!replacement) continue;
+
+    await replaceSavedQuestion(opts.testId, {
+      ...replacement,
+      order: target.order,
+      category: located.batch.category,
+      topic: located.batch.topicFocus,
+    });
+  }
+
+  const remaining = findBatchDuplicateIndexes(
+    (await loadSavedQuestions(opts.testId)).map(toBankQuestion),
+    opts.seriesBank,
+  );
+  if (remaining.length > 0) {
+    return {
+      ok: false,
+      error: `Question ${remaining[0] + 1} still repeated another question after replacements. Generate again to continue this paper.`,
+    };
+  }
+
+  return { ok: true, questions: await loadSavedQuestions(opts.testId) };
+}
+
 async function saveBatch(
   testId: string,
   questions: AIQuestion[],
@@ -936,6 +1109,24 @@ export async function generateFullPaper(
       return await pauseAndContinue();
     }
   }
+
+  const repaired = await repairSavedDuplicates({
+    testId,
+    batches,
+    input: workingInput,
+    seriesBank,
+    apiKey,
+    corrId,
+    budgetRemainingMs: () => MAX_DURATION_MS - (Date.now() - reqStart),
+  });
+  if (!repaired.ok) {
+    if (repaired.aborted) {
+      return await pauseAndContinue();
+    }
+    await markFailed(testId, repaired.error);
+    return { ok: false, error: repaired.error, stage: 'AI_CALL' };
+  }
+  allQuestions = repaired.questions;
 
   const dupWarning = detectLiteralDuplicates(allQuestions);
   if (dupWarning) {

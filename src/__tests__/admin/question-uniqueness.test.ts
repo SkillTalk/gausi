@@ -70,18 +70,22 @@ describe('question uniqueness', () => {
     expect(findDuplicateQuestion(candidate, [existing])).toBeNull();
   });
 
-  it('does not compare a subject question with a Language question', () => {
+  it('flags the same question even when it appears in GS and the subject part', () => {
     const existing = q({
-      category: 'Language — English',
-      questionEn: 'Which language is used to create web pages?',
-      questionHi: 'वेब पेज बनाने के लिए कौन सी भाषा उपयोग होती है?',
+      category: 'General Studies — Indian National Movement',
+      questionEn:
+        'Arrange the following events in chronological order: Non-Cooperation Movement, Quit India Movement, Civil Disobedience Movement, Jallianwala Bagh Massacre',
+      questionHi:
+        'निम्नलिखित घटनाओं को क्रम में लगाएं: असहयोग आंदोलन, भारत छोड़ो आंदोलन, सविनय अवज्ञा आंदोलन, जलियांवाला बाग हत्याकांड',
     });
     const candidate = q({
-      category: 'Computer Science',
-      questionEn: 'Which language is used to create web pages?',
-      questionHi: 'वेब पेज बनाने के लिए कौन सी भाषा उपयोग होती है?',
+      category: 'History',
+      questionEn:
+        'Arrange the following events in chronological order: Non-Cooperation Movement, Quit India Movement, Civil Disobedience Movement, Jallianwala Bagh Massacre',
+      questionHi:
+        'निम्नलिखित घटनाओं को क्रम में लगाएं: असहयोग आंदोलन, भारत छोड़ो आंदोलन, सविनय अवज्ञा आंदोलन, जलियांवाला बाग हत्याकांड',
     });
-    expect(findDuplicateQuestion(candidate, [existing])).toBeNull();
+    expect(findDuplicateQuestion(candidate, [existing])?.kind).toBe('exact');
   });
 
   it('does not treat different Hindi synonym questions as duplicates', () => {
@@ -147,6 +151,22 @@ describe('question uniqueness', () => {
         questionHi: 'ईमेल भेजने के लिए कौन सा प्रोटोकॉल प्रयोग होता है?',
         optionAEn: 'SMTP',
         correctOption: 'A',
+      }),
+    ];
+    expect(findBatchDuplicateIndexes(questions, [])).toEqual([1]);
+  });
+
+  it('flags a later History question that repeats an earlier GS question on the same paper', () => {
+    const questions = [
+      q({
+        category: 'General Studies — Indian National Movement',
+        questionEn: 'Arrange the following events in chronological order: Non-Cooperation Movement and Quit India Movement',
+        questionHi: 'निम्नलिखित घटनाओं को क्रम में लगाएं: असहयोग आंदोलन और भारत छोड़ो आंदोलन',
+      }),
+      q({
+        category: 'History',
+        questionEn: 'Arrange the following events in chronological order: Non-Cooperation Movement and Quit India Movement',
+        questionHi: 'निम्नलिखित घटनाओं को क्रम में लगाएं: असहयोग आंदोलन और भारत छोड़ो आंदोलन',
       }),
     ];
     expect(findBatchDuplicateIndexes(questions, [])).toEqual([1]);

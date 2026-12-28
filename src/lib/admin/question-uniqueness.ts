@@ -5,7 +5,8 @@
  *   Class 1–5 → all Class 1–5 full papers
  *   Class 6–12 → same class and same subject, e.g. Class 11–12 Computer Science
  *
- * Language, GS, and subject questions are compared only with the same part.
+ * Questions are compared across Language, GS, and subject parts, because the
+ * same fact can appear in more than one part of a full paper.
  */
 
 export type QuestionBankPart = 'LANGUAGE' | 'GENERAL_STUDIES' | 'SUBJECT';
@@ -101,7 +102,6 @@ export function findDuplicateQuestion(
   candidate: BankQuestion,
   existing: BankQuestion[],
 ): DuplicateMatch | null {
-  const candidatePart = questionBankPart(candidate.category);
   const candidateEn = normalizeQuestionText(candidate.questionEn);
   const candidateHi = normalizeQuestionText(candidate.questionHi);
   const candidateTokensEn = tokens(candidate.questionEn);
@@ -109,8 +109,6 @@ export function findDuplicateQuestion(
   const candidateAnswer = correctAnswerText(candidate);
 
   for (const item of existing) {
-    if (questionBankPart(item.category) !== candidatePart) continue;
-
     const existingEn = normalizeQuestionText(item.questionEn);
     const existingHi = normalizeQuestionText(item.questionHi);
     if (
@@ -185,8 +183,9 @@ export function bankPromptQuestions(
   part: QuestionBankPart,
   limit = 40,
 ): string[] {
-  return bank
-    .filter((question) => questionBankPart(question.category) === part)
+  const samePart = bank.filter((question) => questionBankPart(question.category) === part);
+  const otherParts = bank.filter((question) => questionBankPart(question.category) !== part);
+  return [...samePart, ...otherParts]
     .slice(0, limit)
     .map((question) => question.questionEn);
 }

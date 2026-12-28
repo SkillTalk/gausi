@@ -16,6 +16,11 @@
  * from the saved questions. A short lease stops a second request from calling
  * GPT for a paper that is already being generated.
  *
+ * A finished GPT batch response is stored before schema and uniqueness checks.
+ * If those checks fail or the request is interrupted, the next attempt reuses
+ * that saved response. Questions are written onto the paper only after
+ * uniqueness passes.
+ *
  * Server-only. Never import in client components.
  */
 
@@ -42,6 +47,7 @@ import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import type { AIGenerationResult, AIQuestion, GeneratedDifficulty } from '@/types/generated-test';
 import type { GenerationError } from '@/lib/admin/generation.service';
 import { loadSeriesQuestionBank } from '@/lib/admin/question-bank';
+import { parseGenerationJson } from '@/lib/admin/batch-output';
 import {
   bankPromptQuestions,
   findBatchDuplicateIndexes,
@@ -245,6 +251,48 @@ async function loadSavedQuestions(testId: string): Promise<AIQuestion[]> {
     orderBy: { order: 'asc' },
   });
   return rows.map(dbQuestionToAI);
+}
+
+async function saveRawBatchOutput(testId: string, batchIndex: number, rawJson: string): Promise<void> {
+  await db.generatedBatchOutput.upsert({
+    where: { testId_batchIndex: { testId, batchIndex } },
+    create: { testId, batchIndex, rawJson, acceptedJson: null },
+    update: { rawJson, acceptedJson: null },
+  });
+}
+
+async function saveAcceptedBatchOutput(
+  testId: string,
+  batchIndex: number,
+  questions: AIQuestion[],
+): Promise<void> {
+  await db.generatedBatchOutput.updateMany({
+    where: { testId, batchIndex },
+    data: { acceptedJson: JSON.stringify(questions) },
+  });
+}
+
+async function loadBatchOutput(testId: string, batchIndex: number) {
+  return db.generatedBatchOutput.findUnique({
+    where: { testId_batchIndex: { testId, batchIndex } },
+  });
+}
+
+async function clearBatchOutput(testId: string, batchIndex: number): Promise<void> {
+  await db.generatedBatchOutput
+    .deleteMany({ where: { testId, batchIndex } })
+    .catch(() => {});
+}
+
+function parseAcceptedQuestions(raw: string | null | undefined, expectedCount: number): AIQuestion[] | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as AIQuestion[];
+    if (!Array.isArray(parsed) || parsed.length !== expectedCount) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 function paperTitles(input: FullPaperInput): { titleHi: string; titleEn: string } {
@@ -781,76 +829,98 @@ export async function generateFullPaper(
 
     await refreshGenerationLease(testId);
 
-    const payload = {
-      model: OPENAI_MODEL,
-      messages: [
-        { role: 'system', content: buildSystemPrompt('STRICT') },
-        { role: 'user', content: buildBatchUserPrompt(batch, batchNum, batches.length, workingInput, allQuestions, seriesBank) },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0.4,
-      max_tokens: 16000,
-    };
-
-    const callResult = await callOpenAIOnce(payload, apiKey, budgetRemaining, corrId, batchNum);
-    if (!callResult.ok) {
-      if (callResult.aborted) {
-        return await pauseAndContinue();
-      }
-      const msg = `Batch ${batchNum} OpenAI call failed: ${callResult.error}`;
-      await markFailed(testId, msg);
-      return { ok: false, error: msg, stage: 'AI_CALL' };
-    }
-
-    const raw = callResult.data.choices?.[0]?.message?.content ?? '';
-    let aiResult: AIGenerationResult;
-    try {
-      aiResult = JSON.parse(raw) as AIGenerationResult;
-    } catch {
-      const msg = `Batch ${batchNum} returned invalid JSON`;
-      await markFailed(testId, msg);
-      return { ok: false, error: msg, stage: 'AI_CALL' };
-    }
-
-    const structVal = validateAIOutput(aiResult, batch.count);
-    if (!structVal.valid) {
-      const errMsg = structVal.errors.map((e) => `${e.field}: ${e.message}`).join('; ');
-      const msg = `Batch ${batchNum} schema validation failed: ${errMsg}`;
-      await markFailed(testId, msg);
-      return { ok: false, error: msg, stage: 'AI_CALL' };
-    }
-
     const orderCursor = allQuestions.length + 1;
-    const rawBatchQuestions = (aiResult.questions as AIQuestion[]).map((q, localIdx) => ({
-      ...q,
-      order: orderCursor + localIdx,
-      category: batch.category,
-      topic: batch.topicFocus,
-    }));
+    const cached = await loadBatchOutput(testId, batchIdx);
+    let batchQuestions = parseAcceptedQuestions(cached?.acceptedJson, batch.count);
 
-    const uniqueBatch = await uniquifyBatch({
-      questions: rawBatchQuestions,
-      batch,
-      batchNumber: batchNum,
-      totalBatches: batches.length,
-      input: workingInput,
-      prevQuestions: allQuestions,
-      seriesBank,
-      apiKey,
-      corrId,
-      budgetRemainingMs: () => MAX_DURATION_MS - (Date.now() - reqStart),
-    });
-    if (!uniqueBatch.ok) {
-      if (uniqueBatch.aborted) {
-        return await pauseAndContinue();
+    if (batchQuestions) {
+      const duplicateIndexes = findBatchDuplicateIndexes(
+        batchQuestions.map(toBankQuestion),
+        [...seriesBank, ...allQuestions.map(toBankQuestion)],
+      );
+      if (duplicateIndexes.length > 0) {
+        batchQuestions = null;
       }
-      await markFailed(testId, uniqueBatch.error);
-      return { ok: false, error: uniqueBatch.error, stage: 'AI_CALL' };
     }
-    const batchQuestions = uniqueBatch.questions;
+
+    if (!batchQuestions) {
+      let aiResult = cached?.rawJson ? parseGenerationJson(cached.rawJson) : null;
+      if (!aiResult) {
+        const payload = {
+          model: OPENAI_MODEL,
+          messages: [
+            { role: 'system', content: buildSystemPrompt('STRICT') },
+            { role: 'user', content: buildBatchUserPrompt(batch, batchNum, batches.length, workingInput, allQuestions, seriesBank) },
+          ],
+          response_format: { type: 'json_object' },
+          temperature: 0.4,
+          max_tokens: 16000,
+        };
+
+        const callResult = await callOpenAIOnce(payload, apiKey, budgetRemaining, corrId, batchNum);
+        if (!callResult.ok) {
+          if (callResult.aborted) {
+            return await pauseAndContinue();
+          }
+          const msg = `Batch ${batchNum} OpenAI call failed: ${callResult.error}`;
+          await markFailed(testId, msg);
+          return { ok: false, error: msg, stage: 'AI_CALL' };
+        }
+
+        const raw = callResult.data.choices?.[0]?.message?.content ?? '';
+        await saveRawBatchOutput(testId, batchIdx, raw);
+        aiResult = parseGenerationJson(raw);
+      }
+
+      if (!aiResult) {
+        await clearBatchOutput(testId, batchIdx);
+        const msg = `Batch ${batchNum} returned invalid JSON`;
+        await markFailed(testId, msg);
+        return { ok: false, error: msg, stage: 'AI_CALL' };
+      }
+
+      const structVal = validateAIOutput(aiResult, batch.count);
+      if (!structVal.valid) {
+        await clearBatchOutput(testId, batchIdx);
+        const errMsg = structVal.errors.map((e) => `${e.field}: ${e.message}`).join('; ');
+        const msg = `Batch ${batchNum} schema validation failed: ${errMsg}`;
+        await markFailed(testId, msg);
+        return { ok: false, error: msg, stage: 'AI_CALL' };
+      }
+
+      const rawBatchQuestions = (aiResult.questions as AIQuestion[]).map((q, localIdx) => ({
+        ...q,
+        order: orderCursor + localIdx,
+        category: batch.category,
+        topic: batch.topicFocus,
+      }));
+
+      const uniqueBatch = await uniquifyBatch({
+        questions: rawBatchQuestions,
+        batch,
+        batchNumber: batchNum,
+        totalBatches: batches.length,
+        input: workingInput,
+        prevQuestions: allQuestions,
+        seriesBank,
+        apiKey,
+        corrId,
+        budgetRemainingMs: () => MAX_DURATION_MS - (Date.now() - reqStart),
+      });
+      if (!uniqueBatch.ok) {
+        if (uniqueBatch.aborted) {
+          return await pauseAndContinue();
+        }
+        await markFailed(testId, uniqueBatch.error);
+        return { ok: false, error: uniqueBatch.error, stage: 'AI_CALL' };
+      }
+      batchQuestions = uniqueBatch.questions;
+      await saveAcceptedBatchOutput(testId, batchIdx, batchQuestions);
+    }
 
     try {
       await saveBatch(testId, batchQuestions, orderCursor);
+      await clearBatchOutput(testId, batchIdx);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'DB write failed';
       await markFailed(testId, `Failed to save batch ${batchNum}: ${msg}`);

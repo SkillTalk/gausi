@@ -97,6 +97,7 @@ model GeneratedTest {
   accessDays      Int     @default(30)
 
   questions  GeneratedQuestion[]
+  batchOutputs GeneratedBatchOutput[]
   validation TestValidation?
   orders     PaymentOrder[]
   access     GeneratedTestAccess[]
@@ -104,6 +105,22 @@ model GeneratedTest {
   @@index([status, createdAt(sort: Desc)])
   @@index([exam, category, status])
   @@index([status, publishAt])
+}
+
+// Raw GPT output for one unfinished full-paper batch. Kept until the batch is
+// saved as questions, so a failed check or interrupted request can reuse it.
+model GeneratedBatchOutput {
+  id           String        @id @default(cuid())
+  testId       String
+  test         GeneratedTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  batchIndex   Int
+  rawJson      String
+  acceptedJson String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([testId, batchIndex])
+  @@index([testId])
 }
 
 // ─── TestValidation ───────────────────────────────────────────────────────────

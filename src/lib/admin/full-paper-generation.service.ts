@@ -316,8 +316,11 @@ function buildBatchUserPrompt(
 
   return [
     `Generate exactly ${questionCount} unique bilingual MCQ questions for a BPSC TRE 4 full paper.`,
-    `This is batch ${batchNumber} of ${totalBatches}. Use orders 1 through ${questionCount}.`,
+    questionCount === batch.count
+      ? `This is batch ${batchNumber} of ${totalBatches}. Use orders 1 through ${questionCount}.`
+      : `This is a replacement request for batch ${batchNumber} of ${totalBatches}. Ignore any earlier instruction to generate ${batch.count} questions. Return exactly ${questionCount} new questions.`,
     'The server will remap these to the correct global order.',
+    'Each question must test a different fact. Put the tested word, sentence, number, or place inside the question text.',
     '',
     `Exam: ${input.exam}`,
     `Class level: ${PAPER_LEVEL_LABELS[input.paperLevel].en}`,
@@ -379,7 +382,7 @@ async function uniquifyBatch(opts: {
   const resolved = [...opts.questions];
   const paperBank = () => [...opts.seriesBank, ...opts.prevQuestions.map(toBankQuestion)];
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const duplicateIndexes = findBatchDuplicateIndexes(resolved.map(toBankQuestion), paperBank());
     if (duplicateIndexes.length === 0) {
       return { ok: true, questions: resolved };
@@ -390,25 +393,47 @@ async function uniquifyBatch(opts: {
       return { ok: false, error: 'OpenAI call ran out of request budget', aborted: true };
     }
 
+    const keptQuestions = resolved.filter((_, index) => !duplicateIndexes.includes(index));
+    const rejected = duplicateIndexes.map((index) => {
+      const question = resolved[index];
+      const match = findDuplicateQuestion(toBankQuestion(question), [
+        ...paperBank(),
+        ...keptQuestions.map(toBankQuestion),
+      ]);
+      return { question, match };
+    });
+    const askCount = duplicateIndexes.length + 2;
+    const collisionBlock = [
+      '',
+      'REPLACEMENT TASK: the questions below were rejected because they repeat an earlier question.',
+      'Write different facts. Do not rephrase a rejected question or the question it collided with.',
+      ...rejected.map((item, i) => {
+        const collided = item.match?.existing.questionEn ?? 'another question in this batch';
+        return `${i + 1}. REJECTED: ${item.question.questionEn}\n   ALREADY USED: ${collided}`;
+      }),
+      '',
+    ].join('\n');
+
     const payload = {
       model: OPENAI_MODEL,
       messages: [
         { role: 'system', content: buildSystemPrompt('STRICT') },
         {
           role: 'user',
-          content: buildBatchUserPrompt(
-            opts.batch,
-            opts.batchNumber,
-            opts.totalBatches,
-            opts.input,
-            [...opts.prevQuestions, ...resolved],
-            opts.seriesBank,
-            duplicateIndexes.length,
-          ),
+          content:
+            buildBatchUserPrompt(
+              opts.batch,
+              opts.batchNumber,
+              opts.totalBatches,
+              opts.input,
+              [...opts.prevQuestions, ...keptQuestions],
+              opts.seriesBank,
+              askCount,
+            ) + collisionBlock,
         },
       ],
       response_format: { type: 'json_object' },
-      temperature: 0.4,
+      temperature: 0.8,
       max_tokens: 16000,
     };
 
@@ -420,25 +445,41 @@ async function uniquifyBatch(opts: {
       opts.batchNumber,
     );
     if (!callResult.ok) {
-      return { ok: false, error: callResult.error, aborted: callResult.aborted };
+      if (callResult.aborted) {
+        return { ok: false, error: callResult.error, aborted: true };
+      }
+      continue;
     }
 
     let aiResult: AIGenerationResult;
     try {
       aiResult = JSON.parse(callResult.data.choices?.[0]?.message?.content ?? '') as AIGenerationResult;
     } catch {
-      return { ok: false, error: `Batch ${opts.batchNumber} replacement questions returned invalid JSON` };
+      continue;
     }
 
-    const structVal = validateAIOutput(aiResult, duplicateIndexes.length);
+    const structVal = validateAIOutput(aiResult, askCount);
     if (!structVal.valid) {
-      const errMsg = structVal.errors.map((e) => `${e.field}: ${e.message}`).join('; ');
-      return { ok: false, error: `Batch ${opts.batchNumber} replacement schema validation failed: ${errMsg}` };
+      continue;
     }
 
-    const replacements = aiResult.questions as AIQuestion[];
+    const acceptedBank = [...paperBank(), ...keptQuestions.map(toBankQuestion)];
+    const replacements: AIQuestion[] = [];
+    for (const replacement of aiResult.questions as AIQuestion[]) {
+      const candidate = {
+        ...replacement,
+        category: opts.batch.category,
+        topic: opts.batch.topicFocus,
+      };
+      if (findDuplicateQuestion(toBankQuestion(candidate), acceptedBank)) continue;
+      replacements.push(candidate);
+      acceptedBank.push(toBankQuestion(candidate));
+      if (replacements.length === duplicateIndexes.length) break;
+    }
+
     duplicateIndexes.forEach((questionIndex, replacementIndex) => {
       const replacement = replacements[replacementIndex];
+      if (!replacement) return;
       resolved[questionIndex] = {
         ...replacement,
         order: resolved[questionIndex].order,
@@ -453,7 +494,7 @@ async function uniquifyBatch(opts: {
     return {
       ok: false,
       error:
-        'This batch repeated similar questions after 3 attempts. Generate the paper again; the syllabus is not exhausted.',
+        `Batch ${opts.batchNumber} (${opts.batch.topicFocus}) still repeated questions after replacements. ${opts.prevQuestions.length} questions are saved. Generate again to continue this paper.`,
     };
   }
 
@@ -477,6 +518,29 @@ async function saveBatch(
     where: { id: testId },
     data: { errorMessage: null },
   });
+}
+
+export async function findResumableFullPaper(input: FullPaperInput): Promise<string | null> {
+  const draft = await db.generatedTest.findFirst({
+    where: {
+      exam: input.exam,
+      paperFormat: 'FULL_PAPER',
+      paperLevel: input.paperLevel,
+      category: input.category,
+      paperLanguage: input.language,
+      difficulty: input.difficulty,
+      status: 'DRAFT',
+    },
+    orderBy: { updatedAt: 'desc' },
+    include: { _count: { select: { questions: true } } },
+  });
+  if (!draft) return null;
+
+  const saved = draft._count.questions;
+  if (saved <= 0 || saved >= FULL_PAPER_QUESTIONS) return null;
+
+  const batches = buildFullPaperBatches(input.paperLevel, input.language, input.subjectLabel);
+  return nextFullPaperBatchIndex(batches, saved) === null ? null : draft.id;
 }
 
 export async function generateFullPaper(

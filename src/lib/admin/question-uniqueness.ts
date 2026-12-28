@@ -33,15 +33,15 @@ const STOPWORDS = new Set([
   'does', 'do', 'did', 'can', 'could', 'should', 'would', 'will', 'shall',
   'choose', 'select', 'correct', 'option', 'options', 'identify', 'find',
   'given', 'below', 'above', 'statement', 'statements', 'sentence', 'word',
-  'words', 'means', 'meaning', 'synonym', 'antonym', 'opposite', 'spelled',
-  'spelling', 'appropriate', 'best', 'most', 'fill', 'blank', 'complete',
+  'words', 'means', 'meaning', 'appropriate', 'best', 'most', 'fill', 'blank',
+  'complete',
   'में', 'से', 'का', 'की', 'के', 'को', 'है', 'हैं', 'था', 'थे', 'थी', 'और', 'या',
   'यह', 'वह', 'ये', 'वे', 'एक', 'ने', 'पर', 'भी', 'नहीं', 'जो', 'कि', 'लिए',
   'किस', 'क्या', 'कौन', 'कौनसा', 'कौनसी', 'निम्नलिखित', 'निम्न', 'सही', 'गलत',
   'चुनिए', 'चुनें', 'विकल्प', 'प्रश्न', 'दिए', 'गया', 'गई', 'गए', 'होता',
   'होती', 'होते', 'जिसका', 'जिसकी', 'जिसके', 'अपना', 'अपनी', 'अपने', 'सबसे',
   'द्वारा', 'साथ', 'तथा', 'अथवा', 'इनमें', 'इसका', 'इसकी', 'इसके', 'उनका',
-  'उनकी', 'पर्यायवाची', 'विलोम', 'वर्तनी', 'अर्थ', 'वाक्य', 'शब्द',
+  'उनकी', 'अर्थ', 'वाक्य', 'शब्द',
 ]);
 
 const MIN_CONTENT_TOKENS = 4;
@@ -57,7 +57,7 @@ export function questionBankPart(category: string): QuestionBankPart {
 export function normalizeQuestionText(value: string): string {
   return value
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -77,6 +77,14 @@ function jaccard(a: Set<string>, b: Set<string>): number {
     if (b.has(token)) intersection += 1;
   }
   return intersection / (a.size + b.size - intersection);
+}
+
+function sameTokenSet(a: Set<string>, b: Set<string>): boolean {
+  if (a.size === 0 || a.size !== b.size) return false;
+  for (const token of a) {
+    if (!b.has(token)) return false;
+  }
+  return true;
 }
 
 function correctAnswerText(question: BankQuestion): string {
@@ -114,6 +122,15 @@ export function findDuplicateQuestion(
 
     const existingTokensEn = tokens(item.questionEn);
     const existingTokensHi = tokens(item.questionHi);
+    const sameEnglishContent = sameTokenSet(candidateTokensEn, existingTokensEn);
+    const sameHindiContent = sameTokenSet(candidateTokensHi, existingTokensHi);
+    if (
+      (sameEnglishContent && candidateTokensEn.size >= 2) ||
+      (sameHindiContent && candidateTokensHi.size >= 2)
+    ) {
+      return { kind: 'near', existing: item };
+    }
+
     const similarity = Math.max(
       jaccard(candidateTokensEn, existingTokensEn),
       jaccard(candidateTokensHi, existingTokensHi),
@@ -126,11 +143,17 @@ export function findDuplicateQuestion(
     }
 
     const existingAnswer = correctAnswerText(item);
-    if (
-      candidateAnswer.length > 8 &&
+    const sameShortFact =
+      candidateAnswer.length > 2 &&
       candidateAnswer === existingAnswer &&
-      enoughContent &&
-      similarity >= SAME_FACT_THRESHOLD
+      ((sameEnglishContent && candidateTokensEn.size >= 1) ||
+        (sameHindiContent && candidateTokensHi.size >= 1));
+    if (
+      sameShortFact ||
+      (candidateAnswer.length > 8 &&
+        candidateAnswer === existingAnswer &&
+        enoughContent &&
+        similarity >= SAME_FACT_THRESHOLD)
     ) {
       return { kind: 'same-fact', existing: item };
     }

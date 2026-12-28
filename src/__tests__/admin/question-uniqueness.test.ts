@@ -116,6 +116,24 @@ describe('question uniqueness', () => {
     expect(findDuplicateQuestion(candidate, [existing])).toBeNull();
   });
 
+  it('flags the same short fact asked again with different wording', () => {
+    const existing = q({
+      category: 'Language — English',
+      questionEn: "Which of the following words is the antonym of 'happy'?",
+      questionHi: "निम्नलिखित में से कौन सा शब्द 'खुश' का विलोम है?",
+      optionAEn: 'Sad',
+      correctOption: 'A',
+    });
+    const candidate = q({
+      category: 'Language — English',
+      questionEn: "What is the correct antonym of 'happy'?",
+      questionHi: "'खुश' का सही विलोम शब्द क्या है?",
+      optionAEn: 'Sad',
+      correctOption: 'A',
+    });
+    expect(findDuplicateQuestion(candidate, [existing])).not.toBeNull();
+  });
+
   it('flags a later question in the same batch when it repeats an earlier one', () => {
     const questions = [
       q({

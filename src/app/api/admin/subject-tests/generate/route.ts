@@ -15,7 +15,7 @@ export const maxDuration = 300;
 
 import { NextResponse } from 'next/server';
 import { generateTest, generateTestBatched } from '@/lib/admin/generation.service';
-import { generateFullPaper } from '@/lib/admin/full-paper-generation.service';
+import { findResumableFullPaper, generateFullPaper } from '@/lib/admin/full-paper-generation.service';
 import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import { SUBJECT_SERIES_CATEGORIES } from '@/content/exams/tre4/subjects';
 import {
@@ -167,7 +167,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const { data: input } = validation;
-    const resumeTestId = typeof b.testId === 'string' ? b.testId.trim() : '';
+    const requestedResumeId = typeof b.testId === 'string' ? b.testId.trim() : '';
+    const resumeTestId = requestedResumeId || (await findResumableFullPaper(input)) || '';
 
     const encoder = new TextEncoder();
     const stream = new TransformStream<Uint8Array, Uint8Array>();

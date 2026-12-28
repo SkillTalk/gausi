@@ -20,7 +20,7 @@ export async function loadSeriesQuestionBank(opts: {
         paperFormat: 'FULL_PAPER',
         paperLevel: opts.paperLevel,
         category: opts.category,
-        status: { not: 'ARCHIVED' },
+        status: { in: ['GENERATING', 'GENERATED', 'VALIDATING', 'VALIDATION_FAILED', 'READY', 'SCHEDULED', 'PUBLISHED'] },
         ...(opts.excludeTestId ? { id: { not: opts.excludeTestId } } : {}),
       },
     },

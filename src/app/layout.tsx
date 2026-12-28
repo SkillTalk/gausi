@@ -22,20 +22,30 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `GAUSI | Government Exam Preparation`,
-    template: `%s | GAUSI`,
+    default: 'BPSC TRE 4 Mock Test | GAUSI',
+    template: '%s | GAUSI',
   },
   description: siteConfig.description,
+  keywords: [
+    'BPSC TRE 4',
+    'TRE 4 mock test',
+    'BPSC TRE 4 full paper',
+    'बिहार शिक्षक भर्ती',
+    'TRE 4 मॉक टेस्ट',
+    'Bihar teacher exam',
+  ],
   openGraph: {
     type: 'website',
+    locale: 'hi_IN',
     url: siteConfig.url,
-    title: `GAUSI — ${siteConfig.fullForm}`,
+    siteName: 'GAUSI',
+    title: 'BPSC TRE 4 Mock Test | GAUSI',
     description: siteConfig.description,
-    images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: 'GAUSI' }],
+    images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: 'GAUSI BPSC TRE 4 Mock Test' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `GAUSI — ${siteConfig.fullForm}`,
+    title: 'BPSC TRE 4 Mock Test | GAUSI',
     description: siteConfig.description,
     images: [siteConfig.ogImage],
   },
@@ -49,6 +59,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     alternateName: 'GAUSI',
     url: siteConfig.url,
     description: siteConfig.description,
+    areaServed: { '@type': 'State', name: 'Bihar' },
+    knowsAbout: ['BPSC TRE 4', 'Bihar teacher recruitment'],
   };
 
   return (

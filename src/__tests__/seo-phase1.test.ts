@@ -16,7 +16,7 @@ const DB_SLUG = 'db-test-gausi-history-01';
 // vi.mock factories are hoisted to the top of the file by Vitest.
 // To let factories reference local variables without temporal dead-zone errors
 // we use vi.hoisted() so the values are available at hoist time.
-const { hoistedStaticTests, hoistedDbTests, hoistedGetPublished, hoistedGetTestBySlug } =
+const { hoistedStaticTests, hoistedDbTests, hoistedPaidPapers, hoistedGetPublished, hoistedGetPaid, hoistedGetTestBySlug } =
   vi.hoisted(() => {
     const staticTests = [
       {
@@ -57,13 +57,39 @@ const { hoistedStaticTests, hoistedDbTests, hoistedGetPublished, hoistedGetTestB
       },
     ];
 
+    const paidPapers = [
+      {
+        id: 'paid-001',
+        slug: 'history-paper-28',
+        date: '2026-12-28',
+        title: 'Class 11–12 History Full Paper',
+        titleHi: 'वर्ग 11–12 History पूर्ण प्रश्नपत्र',
+        subject: 'History',
+        topicId: 'history-paper-28',
+        topic: 'Class 11–12 History — Hindi — Paper 28',
+        difficulty: 'Intermediate' as const,
+        difficultyLabel: 'Moderate',
+        paperLanguage: 'Hindi',
+        totalQuestions: 150,
+        durationMinutes: 150,
+        publishedAt: '2026-12-28T21:22:50.207Z',
+        isPaid: true,
+        pricePaise: 900,
+        paperFormat: 'FULL_PAPER',
+        paperLevel: 'CLASS_11_12',
+      },
+    ];
+
     const getPublished = vi.fn().mockResolvedValue(dbTests);
+    const getPaid = vi.fn().mockResolvedValue(paidPapers);
     const getBySlug = vi.fn().mockResolvedValue(null);
 
     return {
       hoistedStaticTests: staticTests,
       hoistedDbTests: dbTests,
+      hoistedPaidPapers: paidPapers,
       hoistedGetPublished: getPublished,
+      hoistedGetPaid: getPaid,
       hoistedGetTestBySlug: getBySlug,
     };
   });
@@ -74,6 +100,7 @@ vi.mock('@/content/exams/tre4/tests', () => ({
 
 vi.mock('@/lib/test-provider', () => ({
   getPublishedDbTests: hoistedGetPublished,
+  getPublishedPaidPapers: hoistedGetPaid,
   getTestBySlug: hoistedGetTestBySlug,
 }));
 
@@ -87,6 +114,8 @@ import { buildInstructionsMetadata } from '@/app/tre4/[testSlug]/instructions/_m
 beforeEach(() => {
   hoistedGetPublished.mockReset();
   hoistedGetPublished.mockResolvedValue(hoistedDbTests);
+  hoistedGetPaid.mockReset();
+  hoistedGetPaid.mockResolvedValue(hoistedPaidPapers);
   hoistedGetTestBySlug.mockReset();
   hoistedGetTestBySlug.mockResolvedValue(null);
 });
@@ -173,6 +202,20 @@ describe('Sitemap', () => {
     const routes = await sitemap();
     const entry = routes.find((r) => r.url.includes(DB_SLUG));
     expect(entry?.lastModified).toBe('2026-09-01T10:00:00.000Z');
+  });
+
+  it('includes paid paper and series URLs', async () => {
+    const urls = (await sitemap()).map((r) => r.url);
+    expect(urls).toContain('https://gausidigital.com/paid/paper/history-paper-28');
+    expect(urls).toContain('https://gausidigital.com/paid/series/class-11-12/history');
+    expect(urls).toContain('https://gausidigital.com/tre4/subjects');
+  });
+
+  it('still returns static routes when paid catalog throws', async () => {
+    hoistedGetPaid.mockRejectedValueOnce(new Error('DB down'));
+    const urls = (await sitemap()).map((r) => r.url);
+    expect(urls).toContain('https://gausidigital.com/paid');
+    expect(urls.some((u) => u.includes('history-paper-28'))).toBe(false);
   });
 });
 

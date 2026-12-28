@@ -5,19 +5,24 @@ import { tre4TopicGroups } from '@/content/exams/tre4/topics';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 import { paperSeriesNumber } from '@/lib/paid/paper-series';
 import { RecentAttempts } from '@/components/RecentAttempts';
+import { Tre4ClassLanding } from '@/components/tre4/Tre4ClassLanding';
 
 // ISR: revalidate every 60 s. Data-level cache in getPublishedDbTests
 // is also tagged 'published-tests' and invalidated immediately on publish/archive.
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'BPSC TRE 4 Preparation — Daily Tests, Topics & Mock Exams',
+  title: 'BPSC TRE 4 Mock Test — Class-wise Full Papers',
   description:
-    'Prepare for BPSC TRE 4 with daily practice tests, topic-wise MCQs in Hindi & English, real exam timer, and detailed result analysis.',
+    'BPSC TRE 4 mock test for Bihar teacher exam. Choose Class 1–5, 6–8, 9–10 or 11–12. Full papers are 150 questions, 150 marks, 150 minutes.',
   alternates: { canonical: '/tre4' },
 };
 
-export default async function TRE4Page() {
+export default async function TRE4Page({
+  searchParams,
+}: {
+  searchParams?: { varg?: string };
+}) {
   // Gather all published tests (static + DB), newest first
   type TestCard = {
     id: string; slug: string; date: string; title: string; titleHi: string;
@@ -46,30 +51,19 @@ export default async function TRE4Page() {
 
   return (
     <div className="min-h-screen bg-exam-bg">
-      {/* Hero */}
-      <section className="bg-gradient-to-br from-brand-600 via-brand-700 to-purple-700 text-white py-14 md:py-20">
-        <div className="container text-center">
-          <span className="inline-block text-xs font-bold uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full mb-4">
-            Bihar State Exams
-          </span>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight">
-            BPSC TRE 4 Preparation
-          </h1>
-          <p className="mt-4 text-white/80 text-lg max-w-xl mx-auto leading-relaxed">
-            Daily Practice Sets • Topic Tests • Timed Mocks
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {latestTest && (
-              <Link href={`/tre4/${latestTest.slug}/instructions`} className="btn bg-white text-brand-700 hover:bg-brand-50 shadow-card-lg font-bold px-7 py-3">
-                Start Today&apos;s Test →
-              </Link>
-            )}
-            <Link href="/tre4/topics" className="btn bg-white/10 text-white border border-white/30 hover:bg-white/20 px-7 py-3">
-              Browse Topics
-            </Link>
-          </div>
-        </div>
-      </section>
+      <Tre4ClassLanding
+        selectedSlug={searchParams?.varg}
+        papers={paidPapers.map((paper) => ({
+          slug: paper.slug,
+          subject: paper.subject,
+          paperLevel: paper.paperLevel,
+          paperFormat: paper.paperFormat,
+          totalQuestions: paper.totalQuestions,
+          durationMinutes: paper.durationMinutes,
+          topic: paper.topic,
+          publishedAt: paper.publishedAt,
+        }))}
+      />
 
       <div className="container py-10 md:py-14 space-y-12">
 

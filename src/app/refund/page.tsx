@@ -3,7 +3,7 @@ import { siteConfig } from '@/content/site';
 
 export const metadata: Metadata = {
   title: 'Refund and Cancellation Policy',
-  description: `Refund and cancellation policy for ${siteConfig.name} paid subjective tests.`,
+  description: `Refund and cancellation policy for ${siteConfig.name} paid TRE 4 papers.`,
   alternates: { canonical: '/refund' },
 };
 

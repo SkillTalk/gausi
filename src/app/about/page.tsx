@@ -1,28 +1,39 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { siteConfig } from '@/content/site';
 
 export const metadata: Metadata = {
-  title: 'About Us',
-  description: `About ${siteConfig.name} — ${siteConfig.fullForm}.`,
+  title: 'About GAUSI — BPSC TRE 4 Practice',
+  description:
+    'GAUSI is a BPSC TRE 4 practice platform for Bihar teacher candidates. Free daily tests and paid full papers in Hindi and English.',
   alternates: { canonical: '/about' },
 };
 
 export default function AboutPage() {
   return (
     <section className="container pt-10 pb-16">
-      <h1 className="text-3xl font-semibold tracking-tight">About Us</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">About GAUSI</h1>
       <div className="prose mt-6 max-w-3xl">
         <p>
-          {siteConfig.name} ({siteConfig.fullForm}) is an India-based exam preparation
-          platform. We publish free BPSC TRE 4 practice tests and paid subjective
-          tests for students preparing for government exams.
+          {siteConfig.name} ({siteConfig.fullForm}) helps Bihar BPSC TRE 4 candidates
+          practise the official paper pattern: 150 questions, 150 marks, 150 minutes.
         </p>
         <h3>What we offer</h3>
         <p>
-          Free daily and topic-wise MCQ practice stays free. Paid tests are
-          subjective papers. After payment, a student gets 30 days of access to
-          that test, can submit typed answers, and receives AI feedback plus
-          admin review.
+          Free daily and topic-wise MCQ practice stays free. Paid papers are full
+          TRE 4 tests, class-wise and subject-wise. After payment, a student gets
+          30 days of access to that paper.
+        </p>
+        <p>
+          Class 1–5 papers cover Language and General Studies. Class 6–12 papers
+          cover Language, General Studies, and the chosen subject. Questions are
+          available in Hindi and English.
+        </p>
+        <h3>Start practising</h3>
+        <p>
+          <Link href="/tre4">Choose your TRE 4 class</Link>
+          {' · '}
+          <Link href="/paid">See paid full papers</Link>
         </p>
         <h3>Business details</h3>
         <p>

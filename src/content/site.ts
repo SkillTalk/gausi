@@ -5,13 +5,13 @@ export const siteConfig = {
   fullForm: "Government Aspirants' Unified Study Institute",
   tagline: 'Learn • Practice • Succeed',
   description:
-    'Practice BPSC TRE and other government exam questions with daily tests, topic-wise practice, detailed results and revision tools.',
+    'BPSC TRE 4 mock test for Bihar teacher exam. Free practice and paid full papers: 150 questions, 150 marks, 150 minutes. Hindi and English.',
   url: 'https://gausidigital.com',
-  ogImage: '/og-image.svg',
+  ogImage: '/og-image.png',
   contact: {
     email: 'hello@gausidigital.com',
     phone: '7070897108',
-    location: 'India (remote)',
+    location: 'Bihar, India',
   },
   social: {
     twitter: '#',

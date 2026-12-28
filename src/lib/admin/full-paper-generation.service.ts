@@ -9,6 +9,9 @@
  * saved immediately so the next request can continue until the paper is done
  * or the 15-minute wall clock expires.
  *
+ * New questions must stay unique within the same class and subject series.
+ * Duplicate questions are rejected and regenerated before the batch is saved.
+ *
  * Server-only. Never import in client components.
  */
 
@@ -34,6 +37,13 @@ import {
 import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import type { AIGenerationResult, AIQuestion, GeneratedDifficulty } from '@/types/generated-test';
 import type { GenerationError } from '@/lib/admin/generation.service';
+import { loadSeriesQuestionBank } from '@/lib/admin/question-bank';
+import {
+  bankPromptQuestions,
+  findBatchDuplicateIndexes,
+  findDuplicateQuestion,
+  type BankQuestion,
+} from '@/lib/admin/question-uniqueness';
 
 const OPENAI_MODEL = 'gpt-4o';
 const MINIMUM_REMAINING_BUDGET_MS = 45_000;
@@ -251,12 +261,27 @@ function isPaperLanguage(value: string | null): value is PaperLanguage {
   return !!value && (PAPER_LANGUAGES as readonly string[]).includes(value);
 }
 
+function toBankQuestion(question: AIQuestion): BankQuestion {
+  return {
+    category: question.category,
+    questionEn: question.questionEn,
+    questionHi: question.questionHi,
+    optionAEn: question.optionAEn,
+    optionBEn: question.optionBEn,
+    optionCEn: question.optionCEn,
+    optionDEn: question.optionDEn,
+    correctOption: question.correctOption,
+  };
+}
+
 function buildBatchUserPrompt(
   batch: PaperBatchSpec,
   batchNumber: number,
   totalBatches: number,
   input: FullPaperInput,
   prevQuestions: AIQuestion[],
+  seriesBank: BankQuestion[],
+  questionCount = batch.count,
 ): string {
   const difficultyNotes: Record<string, string> = {
     Beginner: 'Use simple, basic concepts. Avoid tricky wording.',
@@ -271,15 +296,27 @@ function buildBatchUserPrompt(
     prevQuestions.length > 0
       ? [
           '',
-          'DO NOT REPEAT THESE QUESTIONS:',
+          'DO NOT REPEAT THESE QUESTIONS FROM THIS PAPER:',
           ...prevQuestions.map((q, i) => `${i + 1}. ${q.questionEn}`),
           '',
         ].join('\n')
       : '';
 
+  const seriesQuestions = bankPromptQuestions(seriesBank, batch.part);
+  const seriesBlock =
+    seriesQuestions.length > 0
+      ? [
+          '',
+          'DO NOT REPEAT THESE QUESTIONS FROM EARLIER PAPERS IN THIS SAME CLASS AND SUBJECT SERIES:',
+          ...seriesQuestions.map((question, i) => `${i + 1}. ${question}`),
+          'Do not ask the same fact again with different wording.',
+          '',
+        ].join('\n')
+      : '';
+
   return [
-    `Generate exactly ${batch.count} unique bilingual MCQ questions for a BPSC TRE 4 full paper.`,
-    `This is batch ${batchNumber} of ${totalBatches}. Use orders 1 through ${batch.count}.`,
+    `Generate exactly ${questionCount} unique bilingual MCQ questions for a BPSC TRE 4 full paper.`,
+    `This is batch ${batchNumber} of ${totalBatches}. Use orders 1 through ${questionCount}.`,
     'The server will remap these to the correct global order.',
     '',
     `Exam: ${input.exam}`,
@@ -292,6 +329,7 @@ function buildBatchUserPrompt(
     'SYLLABUS SCOPE (every question must comply):',
     batch.scope,
     prevBlock,
+    seriesBlock,
     'Return ONLY this JSON:',
     `{
   "titleHi": "<unused>",
@@ -319,8 +357,107 @@ function buildBatchUserPrompt(
     }
   ]
 }`,
-    `Generate all ${batch.count} questions now. correctOption must be one of: A, B, C, D — never E.`,
+    `Generate all ${questionCount} questions now. correctOption must be one of: A, B, C, D — never E.`,
   ].join('\n');
+}
+
+async function uniquifyBatch(opts: {
+  questions: AIQuestion[];
+  batch: PaperBatchSpec;
+  batchNumber: number;
+  totalBatches: number;
+  input: FullPaperInput;
+  prevQuestions: AIQuestion[];
+  seriesBank: BankQuestion[];
+  apiKey: string;
+  corrId: string;
+  budgetRemainingMs: () => number;
+}): Promise<
+  | { ok: true; questions: AIQuestion[] }
+  | { ok: false; error: string; aborted?: boolean }
+> {
+  const resolved = [...opts.questions];
+  const paperBank = () => [...opts.seriesBank, ...opts.prevQuestions.map(toBankQuestion)];
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const duplicateIndexes = findBatchDuplicateIndexes(resolved.map(toBankQuestion), paperBank());
+    if (duplicateIndexes.length === 0) {
+      return { ok: true, questions: resolved };
+    }
+
+    const budgetRemainingMs = opts.budgetRemainingMs();
+    if (budgetRemainingMs < MINIMUM_REMAINING_BUDGET_MS) {
+      return { ok: false, error: 'OpenAI call ran out of request budget', aborted: true };
+    }
+
+    const payload = {
+      model: OPENAI_MODEL,
+      messages: [
+        { role: 'system', content: buildSystemPrompt('STRICT') },
+        {
+          role: 'user',
+          content: buildBatchUserPrompt(
+            opts.batch,
+            opts.batchNumber,
+            opts.totalBatches,
+            opts.input,
+            [...opts.prevQuestions, ...resolved],
+            opts.seriesBank,
+            duplicateIndexes.length,
+          ),
+        },
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.4,
+      max_tokens: 16000,
+    };
+
+    const callResult = await callOpenAIOnce(
+      payload,
+      opts.apiKey,
+      budgetRemainingMs,
+      opts.corrId,
+      opts.batchNumber,
+    );
+    if (!callResult.ok) {
+      return { ok: false, error: callResult.error, aborted: callResult.aborted };
+    }
+
+    let aiResult: AIGenerationResult;
+    try {
+      aiResult = JSON.parse(callResult.data.choices?.[0]?.message?.content ?? '') as AIGenerationResult;
+    } catch {
+      return { ok: false, error: `Batch ${opts.batchNumber} replacement questions returned invalid JSON` };
+    }
+
+    const structVal = validateAIOutput(aiResult, duplicateIndexes.length);
+    if (!structVal.valid) {
+      const errMsg = structVal.errors.map((e) => `${e.field}: ${e.message}`).join('; ');
+      return { ok: false, error: `Batch ${opts.batchNumber} replacement schema validation failed: ${errMsg}` };
+    }
+
+    const replacements = aiResult.questions as AIQuestion[];
+    duplicateIndexes.forEach((questionIndex, replacementIndex) => {
+      const replacement = replacements[replacementIndex];
+      resolved[questionIndex] = {
+        ...replacement,
+        order: resolved[questionIndex].order,
+        category: opts.batch.category,
+        topic: opts.batch.topicFocus,
+      };
+    });
+  }
+
+  const remaining = findBatchDuplicateIndexes(resolved.map(toBankQuestion), paperBank());
+  if (remaining.length > 0) {
+    return {
+      ok: false,
+      error:
+        'Could not generate unique questions for this class and subject series. Unique syllabus questions may be exhausted.',
+    };
+  }
+
+  return { ok: true, questions: resolved };
 }
 
 async function saveBatch(
@@ -465,6 +602,13 @@ export async function generateFullPaper(
 
   opts?.onStarted?.(testId, slug, batches.length, allQuestions.length);
 
+  const seriesBank = await loadSeriesQuestionBank({
+    exam: workingInput.exam,
+    paperLevel: workingInput.paperLevel,
+    category: workingInput.category,
+    excludeTestId: testId,
+  });
+
   const pauseAndContinue = (): FullPaperContinue => ({
     ok: true,
     continue: true,
@@ -495,7 +639,7 @@ export async function generateFullPaper(
       model: OPENAI_MODEL,
       messages: [
         { role: 'system', content: buildSystemPrompt('STRICT') },
-        { role: 'user', content: buildBatchUserPrompt(batch, batchNum, batches.length, workingInput, allQuestions) },
+        { role: 'user', content: buildBatchUserPrompt(batch, batchNum, batches.length, workingInput, allQuestions, seriesBank) },
       ],
       response_format: { type: 'json_object' },
       temperature: 0.4,
@@ -531,12 +675,33 @@ export async function generateFullPaper(
     }
 
     const orderCursor = allQuestions.length + 1;
-    const batchQuestions = (aiResult.questions as AIQuestion[]).map((q, localIdx) => ({
+    const rawBatchQuestions = (aiResult.questions as AIQuestion[]).map((q, localIdx) => ({
       ...q,
       order: orderCursor + localIdx,
       category: batch.category,
       topic: batch.topicFocus,
     }));
+
+    const uniqueBatch = await uniquifyBatch({
+      questions: rawBatchQuestions,
+      batch,
+      batchNumber: batchNum,
+      totalBatches: batches.length,
+      input: workingInput,
+      prevQuestions: allQuestions,
+      seriesBank,
+      apiKey,
+      corrId,
+      budgetRemainingMs: () => MAX_DURATION_MS - (Date.now() - reqStart),
+    });
+    if (!uniqueBatch.ok) {
+      if (uniqueBatch.aborted) {
+        return pauseAndContinue();
+      }
+      await markFailed(testId, uniqueBatch.error);
+      return { ok: false, error: uniqueBatch.error, stage: 'AI_CALL' };
+    }
+    const batchQuestions = uniqueBatch.questions;
 
     try {
       await saveBatch(testId, batchQuestions, orderCursor);
@@ -557,7 +722,18 @@ export async function generateFullPaper(
 
   const dupWarning = detectLiteralDuplicates(allQuestions);
   if (dupWarning) {
-    console.warn(`[${corrId}:${testId}] DUPLICATE_CHECK warning (non-fatal) | ${dupWarning}`);
+    await markFailed(testId, dupWarning);
+    return { ok: false, error: dupWarning, stage: 'AI_CALL' };
+  }
+
+  const seriesDuplicate = allQuestions
+    .map(toBankQuestion)
+    .map((question, index) => ({ index, match: findDuplicateQuestion(question, seriesBank) }))
+    .find((item) => item.match);
+  if (seriesDuplicate?.match) {
+    const msg = `Question ${seriesDuplicate.index + 1} repeats an earlier paper in this class and subject series.`;
+    await markFailed(testId, msg);
+    return { ok: false, error: msg, stage: 'AI_CALL' };
   }
 
   const sortedOrders = allQuestions.map((q) => q.order).sort((a, b) => a - b);

@@ -435,6 +435,7 @@ export default function AdminSubjectTestsPage() {
                 <p>• Class 1–5: Language 30 + General Studies 120</p>
                 <p>• Class 6–12: Language 30 + General Studies 40 + Subject 80</p>
                 <p>• Questions follow SCERT Bihar / NCERT syllabus for the selected class level</p>
+                <p>• New papers stay unique within the same class and subject series</p>
                 <p>• Generation can take up to 15 minutes and continues automatically — do not close this tab</p>
               </div>
             )}

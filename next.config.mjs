@@ -14,6 +14,9 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 192, 256],
   },
   compress: true,
+  async redirects() {
+    return [{ source: '/demo', destination: '/', permanent: false }];
+  },
   async headers() {
     const headers = [
       {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readStudentSession } from '@/lib/student/auth';
 import { getActiveGeneratedAccess } from '@/lib/paid/access';
 import { getPublishedGeneratedAccessMeta } from '@/lib/paid/generated-access';
+import { paperSeriesNumber } from '@/lib/paid/paper-series';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,10 @@ export async function GET(
       subject: test.category,
       titleHi: test.titleHi,
       titleEn: test.titleEn,
+      topic: test.topic,
+      seriesNumber: paperSeriesNumber(test.topic),
+      difficulty: test.difficulty,
+      paperLanguage: test.paperLanguage,
       pricePaise: test.pricePaise,
       priceRupees: test.pricePaise / 100,
       durationMinutes: test.durationMinutes,

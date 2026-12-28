@@ -182,7 +182,10 @@ export type PublishedTestSummary = {
   titleHi: string;
   subject: string;
   topicId: string;
+  topic: string;
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+  difficultyLabel: string;
+  paperLanguage: string | null;
   totalQuestions: number;
   durationMinutes: number;
   publishedAt: string;
@@ -215,6 +218,7 @@ async function _fetchPublishedDbTests(
       category: true,
       topic: true,
       difficulty: true,
+      paperLanguage: true,
       totalQuestions: true,
       durationMinutes: true,
       publishedAt: true,
@@ -234,7 +238,10 @@ async function _fetchPublishedDbTests(
     titleHi: r.titleHi,
     subject: r.category,
     topicId: toTopicId(r.topic),
+    topic: r.topic,
     difficulty: mapDifficulty(r.difficulty),
+    difficultyLabel: r.difficulty,
+    paperLanguage: r.paperLanguage,
     totalQuestions: r.totalQuestions,
     durationMinutes: r.durationMinutes,
     publishedAt: (r.publishedAt ?? r.createdAt).toISOString(),
@@ -293,6 +300,7 @@ export async function getPublishedPaidPapers(
       category: true,
       topic: true,
       difficulty: true,
+      paperLanguage: true,
       totalQuestions: true,
       durationMinutes: true,
       publishedAt: true,
@@ -312,7 +320,10 @@ export async function getPublishedPaidPapers(
     titleHi: r.titleHi,
     subject: r.category,
     topicId: toTopicId(r.topic),
+    topic: r.topic,
     difficulty: mapDifficulty(r.difficulty),
+    difficultyLabel: r.difficulty,
+    paperLanguage: r.paperLanguage,
     totalQuestions: r.totalQuestions,
     durationMinutes: r.durationMinutes,
     publishedAt: (r.publishedAt ?? r.createdAt).toISOString(),

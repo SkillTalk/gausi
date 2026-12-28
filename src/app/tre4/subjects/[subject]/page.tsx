@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { tre4SubjectsBySlug } from '@/content/exams/tre4/subjects';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
+import { paperSeriesNumber } from '@/lib/paid/paper-series';
 
 export const revalidate = 60;
 
@@ -34,9 +35,12 @@ export default async function SubjectTestListPage({ params }: Props) {
   } catch { /* DB unavailable */ }
 
   // Sort oldest → newest (Test 1 = earliest published)
-  const sorted = [...tests, ...paidPapers].sort(
-    (a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime(),
-  );
+  const sorted = [...tests, ...paidPapers].sort((a, b) => {
+    const aNumber = paperSeriesNumber(a.topic);
+    const bNumber = paperSeriesNumber(b.topic);
+    if (aNumber != null && bNumber != null && aNumber !== bNumber) return aNumber - bNumber;
+    return new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime();
+  });
 
   function difficultyColor(d: string) {
     if (d === 'Beginner') return 'text-green-700 bg-green-50';
@@ -90,12 +94,14 @@ export default async function SubjectTestListPage({ params }: Props) {
               >
                 {/* Test number badge */}
                 <div className={`h-12 w-12 rounded-xl bg-gradient-to-br ${subjectInfo.gradient} flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0`}>
-                  {idx + 1}
+                  {paperSeriesNumber(test.topic) ?? idx + 1}
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="font-bold text-slate-800 truncate">{test.title}</span>
+                    <span className="font-bold text-slate-800 truncate">
+                      {paperSeriesNumber(test.topic) ? `Paper ${paperSeriesNumber(test.topic)}` : test.title}
+                    </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className={`font-semibold px-2 py-0.5 rounded-full ${difficultyColor(test.difficulty)}`}>

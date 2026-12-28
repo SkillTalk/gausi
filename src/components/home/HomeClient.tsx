@@ -9,9 +9,11 @@ import {
   FULL_PAPER_QUESTIONS,
   PAPER_LEVEL_LABELS,
   PAPER_LEVELS,
+  paidSeriesHref,
   type PaperLevel,
 } from '@/content/exams/tre4/paper';
 import { tre4SubjectSeries } from '@/content/exams/tre4/subjects';
+import { difficultyLabelHi, languageLabelHi, sortPaperSeries } from '@/lib/paid/paper-series';
 
 export type HomeFreeTest = {
   id: string;
@@ -36,6 +38,10 @@ export type HomePaidPaper = {
   totalQuestions: number;
   durationMinutes: number;
   pricePaise: number;
+  topic: string;
+  difficultyLabel: string;
+  paperLanguage: string | null;
+  publishedAt: string;
 };
 
 export type HomeTopic = {
@@ -179,12 +185,24 @@ export function HomeClient({
     return paidPapers.filter((paper) => resolvePaperLevel(paper) === level && isFullPaper(paper));
   }, [level, paidPapers]);
 
-  const classFullPapers =
+  const classFullPapers = sortPaperSeries(
     level === 'CLASS_1_5'
       ? papersForLevel
-      : papersForLevel.filter((paper) => !isSubjectPaper(paper));
+      : papersForLevel.filter((paper) => !isSubjectPaper(paper)),
+  );
   const classSubjectPapers =
     level && level !== 'CLASS_1_5' ? papersForLevel.filter((paper) => isSubjectPaper(paper)) : [];
+  const classSubjectGroups = tre4SubjectSeries
+    .map((subject) => ({
+      ...subject,
+      papers: sortPaperSeries(classSubjectPapers.filter((paper) => paper.subject === subject.category)),
+    }))
+    .filter((subject) => subject.papers.length > 0);
+  const leftoverSubjectPapers = sortPaperSeries(
+    classSubjectPapers.filter(
+      (paper) => !tre4SubjectSeries.some((subject) => subject.category === paper.subject),
+    ),
+  );
 
   const papersByClass = useMemo(() => {
     const counts = new Map<PaperLevel, number>();
@@ -233,18 +251,6 @@ export function HomeClient({
               <h2 className="text-lg font-semibold tracking-tight">अपना वर्ग चुनें</h2>
               <p className="mt-1 text-sm text-slate-500">पेपर वर्ग के हिसाब से हैं।</p>
             </div>
-            {level && (
-              <button
-                type="button"
-                onClick={() => {
-                  setLevel(null);
-                  persistClass(null);
-                }}
-                className="text-sm font-medium text-brand-700"
-              >
-                वर्ग बदलें
-              </button>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -290,10 +296,13 @@ export function HomeClient({
                       <p className="text-sm font-semibold">{rupees(paper.pricePaise)}</p>
                     </div>
                     <h3 className="mt-3 text-xl font-semibold leading-snug tracking-tight">
-                      {paper.titleHi || paper.title}
+                      पेपर {paper.seriesNumber}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-500">{paper.title}</p>
+                    <p className="mt-1 text-sm text-slate-500">{paper.titleHi || paper.title}</p>
                     <p className="mt-3 text-sm text-slate-500">
+                      {difficultyLabelHi(paper.difficultyLabel)}
+                      {languageLabelHi(paper.paperLanguage) ? ` · ${languageLabelHi(paper.paperLanguage)}` : ''}
+                      {' · '}
                       {paper.totalQuestions} प्रश्न · {paper.durationMinutes} मिनट · {FULL_PAPER_MARKS} अंक
                     </p>
                     <Link
@@ -320,39 +329,52 @@ export function HomeClient({
                   {selectedClassLabel} के अंदर विषय चुनें। हर विषय पेपर भी 150 प्रश्न · 150 मिनट का है।
                 </p>
 
-                {classSubjectPapers.length > 0 && (
+                {(classSubjectGroups.length > 0 || leftoverSubjectPapers.length > 0) && (
                   <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3">
-                    {classSubjectPapers.map((paper) => {
-                      const subject = tre4SubjectSeries.find((item) => item.category === paper.subject);
-                      return (
-                        <Link
-                          key={paper.slug}
-                          href={`/paid/paper/${paper.slug}`}
-                          className="rounded-2xl bg-slate-900 p-4 text-white"
-                        >
-                          <p className="font-semibold">{subject?.labelHi ?? paper.subject}</p>
-                          <p className="mt-1 text-xs text-white/60">{paper.titleHi || paper.title}</p>
-                          <p className="mt-3 text-xs font-medium text-amber-200">
-                            150 प्रश्न · {rupees(paper.pricePaise)}
-                          </p>
-                        </Link>
-                      );
-                    })}
+                    {classSubjectGroups.map((subject) => (
+                      <Link
+                        key={subject.slug}
+                        href={paidSeriesHref(level, subject.slug) as Route}
+                        className="rounded-2xl bg-slate-900 p-4 text-white"
+                      >
+                        <p className="font-semibold">{subject.labelHi}</p>
+                        <p className="mt-1 text-xs text-white/60">
+                          {subject.papers.length} पेपर · सीरीज खोलें
+                        </p>
+                      </Link>
+                    ))}
+                    {leftoverSubjectPapers.map((paper) => (
+                      <Link
+                        key={paper.slug}
+                        href={`/paid/paper/${paper.slug}` as Route}
+                        className="rounded-2xl bg-slate-900 p-4 text-white"
+                      >
+                        <p className="font-semibold">{paper.subject}</p>
+                        <p className="mt-1 text-xs text-white/60">पेपर {paper.seriesNumber}</p>
+                      </Link>
+                    ))}
                   </div>
                 )}
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {tre4SubjectSeries
-                    .filter((subject) => !classSubjectPapers.some((paper) => paper.subject === subject.category))
-                    .map((subject) => (
-                      <span
-                        key={subject.slug}
-                        className="rounded-full bg-slate-100 px-3 py-2 text-sm text-slate-500"
-                      >
-                        {subject.labelHi}
-                      </span>
-                    ))}
-                </div>
+                {tre4SubjectSeries.some(
+                  (subject) => !classSubjectPapers.some((paper) => paper.subject === subject.category),
+                ) && (
+                  <div className="mt-4">
+                    <p className="text-xs font-medium text-slate-500">जल्द आने वाले विषय</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {tre4SubjectSeries
+                        .filter((subject) => !classSubjectPapers.some((paper) => paper.subject === subject.category))
+                        .map((subject) => (
+                          <span
+                            key={subject.slug}
+                            className="cursor-default rounded-full bg-slate-100 px-3 py-2 text-sm text-slate-400"
+                          >
+                            {subject.labelHi} · जल्द
+                          </span>
+                        ))}
+                    </div>
+                  </div>
+                )}
                 {classSubjectPapers.length === 0 && (
                   <p className="mt-3 text-sm text-slate-500">इन विषयों के पेपर जल्द आएंगे।</p>
                 )}

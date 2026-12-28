@@ -78,6 +78,10 @@ export default async function HomePage() {
     totalQuestions: paper.totalQuestions,
     durationMinutes: paper.durationMinutes,
     pricePaise: paper.pricePaise,
+    topic: paper.topic,
+    difficultyLabel: paper.difficultyLabel,
+    paperLanguage: paper.paperLanguage,
+    publishedAt: paper.publishedAt,
   }));
 
   const topicCounts = new Map<string, number>();

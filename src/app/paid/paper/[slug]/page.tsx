@@ -2,13 +2,28 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import type { Route } from 'next';
 import { PaidLogin } from '@/components/PaidLogin';
+import { PAPER_LEVELS, paidSeriesHref, type PaperLevel } from '@/content/exams/tre4/paper';
+import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
+
+function seriesBackHref(test: { subject: string; paperLevel: string | null }): Route {
+  const subject = tre4SubjectsByCategory[test.subject];
+  if (subject && test.paperLevel && (PAPER_LEVELS as readonly string[]).includes(test.paperLevel)) {
+    return paidSeriesHref(test.paperLevel as PaperLevel, subject.slug) as Route;
+  }
+  return '/paid';
+}
 
 type TestPayload = {
   test: {
     slug: string;
     subject: string;
     titleEn: string;
+    seriesNumber: number | null;
+    difficulty: string;
+    paperLanguage: string | null;
+    paperLevel: string | null;
     priceRupees: number;
     durationMinutes: number;
     accessDays: number;
@@ -104,10 +119,18 @@ export default function PaidPaperDetailPage({ params }: { params: { slug: string
 
   return (
     <div className="container py-10 max-w-2xl mx-auto">
-      <Link href="/paid" className="text-sm text-slate-500">← Paid tests</Link>
+      <Link href={seriesBackHref(data.test)} className="text-sm text-slate-500">
+        ← Test series
+      </Link>
       <p className="text-xs font-semibold text-brand-700 mt-4">{data.test.subject}</p>
-      <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{data.test.titleEn}</h1>
+      <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
+        {data.test.seriesNumber ? `Paper ${data.test.seriesNumber}` : data.test.titleEn}
+      </h1>
+      <p className="text-sm text-slate-500 mt-1">{data.test.titleEn}</p>
       <p className="text-sm text-slate-500 mt-3">
+        {data.test.difficulty}
+        {data.test.paperLanguage ? ` • ${data.test.paperLanguage}` : ''}
+        {' • '}
         ₹{data.test.priceRupees} • {data.test.questionCount} questions • {data.test.durationMinutes} min • {data.test.accessDays} days access
       </p>
 

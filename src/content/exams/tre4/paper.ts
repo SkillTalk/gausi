@@ -28,6 +28,22 @@ export const PAPER_LEVEL_LABELS: Record<PaperLevel, { en: string; hi: string }> 
   CLASS_11_12: { en: 'Class 11–12', hi: 'वर्ग 11–12' },
 };
 
+export const PAPER_LEVEL_SLUGS: Record<PaperLevel, string> = {
+  CLASS_1_5: 'class-1-5',
+  CLASS_6_8: 'class-6-8',
+  CLASS_9_10: 'class-9-10',
+  CLASS_11_12: 'class-11-12',
+};
+
+export function paperLevelFromSlug(slug: string): PaperLevel | null {
+  const match = PAPER_LEVELS.find((level) => PAPER_LEVEL_SLUGS[level] === slug);
+  return match ?? null;
+}
+
+export function paidSeriesHref(level: PaperLevel, subjectSlug: string): string {
+  return `/paid/series/${PAPER_LEVEL_SLUGS[level]}/${subjectSlug}`;
+}
+
 export type PaperPart = 'LANGUAGE' | 'GENERAL_STUDIES' | 'SUBJECT';
 
 export type PaperBatchSpec = {

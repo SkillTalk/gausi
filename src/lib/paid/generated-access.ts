@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import { db } from '@/lib/db';
 import { readStudentSession } from '@/lib/student/auth';
 import { getActiveGeneratedAccess } from '@/lib/paid/access';
+import { CATALOG_TTL_SECONDS, PUBLIC_CATALOG_TAG } from '@/lib/catalog-cache';
 
-export async function getPublishedGeneratedAccessMeta(opts: { slug?: string; id?: string }) {
+async function fetchPublishedGeneratedAccessMeta(opts: { slug?: string; id?: string }) {
   return db.generatedTest.findFirst({
     where: {
       status: 'PUBLISHED',
@@ -28,6 +30,16 @@ export async function getPublishedGeneratedAccessMeta(opts: { slug?: string; id?
       paperLevel: true,
     },
   });
+}
+
+const cachedPublishedGeneratedAccessMeta = unstable_cache(
+  fetchPublishedGeneratedAccessMeta,
+  ['published-generated-access-meta'],
+  { tags: [PUBLIC_CATALOG_TAG], revalidate: CATALOG_TTL_SECONDS },
+);
+
+export async function getPublishedGeneratedAccessMeta(opts: { slug?: string; id?: string }) {
+  return cachedPublishedGeneratedAccessMeta(opts);
 }
 
 /** 401/402 when a paid generated paper is requested without a valid unlock. */

@@ -13,6 +13,7 @@ import type {
   OptionKey,
   Question,
 } from '@/types/exam';
+import { PageLoading } from '@/components/PageLoading';
 
 type PageProps = { params: { attemptId: string } };
 
@@ -222,7 +223,7 @@ export default function HistoricalResultPage({ params }: PageProps) {
   if (fetchState === 'loading') {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
-        <div className="text-slate-400 text-sm animate-pulse">Loading result…</div>
+        <PageLoading label="रिजल्ट खुल रहा है…" fullScreen />
       </div>
     );
   }

@@ -18,14 +18,14 @@ export const siteConfig = {
     linkedin: '#',
   },
   nav: [
-    { href: '/' as Route, label: 'Home' },
+    { href: '/' as Route, label: 'होम' },
     { href: '/tre4' as Route, label: 'BPSC TRE 4' },
-    { href: '/tre4/topics' as Route, label: 'Topics' },
-    { href: '/tre4/daily' as Route, label: 'Daily Tests' },
-    { href: '/paid' as Route, label: 'Paid Tests' },
+    { href: '/tre4/topics' as Route, label: 'टॉपिक' },
+    { href: '/tre4/daily' as Route, label: 'फ्री टेस्ट' },
+    { href: '/paid' as Route, label: 'पेड पेपर' },
   ],
   cta: {
-    primary: { href: '/tre4/daily' as Route, label: "Start Today's Test" },
-    secondary: { href: '/tre4/topics' as Route, label: 'Browse Topics' },
+    primary: { href: '/tre4/daily' as Route, label: 'फ्री टेस्ट' },
+    secondary: { href: '/tre4/topics' as Route, label: 'टॉपिक देखें' },
   },
 } as const;

@@ -5,29 +5,14 @@ import { db } from '@/lib/db';
 import { PAPER_LEVEL_LABELS, PAPER_LEVELS, paidSeriesHref, type PaperLevel } from '@/content/exams/tre4/paper';
 import { tre4SubjectSeries, tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import { paperSeriesNumber } from '@/lib/paid/paper-series';
+import { getPublishedPaidPapers } from '@/lib/test-provider';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Paid TRE 4 Papers',
-  description: 'Paid BPSC TRE 4 full papers. 150 questions, 150 marks, 150 minutes.',
+  title: 'पेड TRE 4 पेपर',
+  description: 'BPSC TRE 4 के पेड पूरे पेपर। 150 प्रश्न, 150 अंक, 150 मिनट।',
   alternates: { canonical: '/paid' },
-};
-
-type PaidPaperRow = {
-  slug: string;
-  category: string;
-  titleEn: string;
-  topic: string;
-  difficulty: string;
-  paperLanguage: string | null;
-  pricePaise: number;
-  durationMinutes: number;
-  accessDays: number;
-  totalQuestions: number;
-  paperLevel: string | null;
-  publishedAt: Date | null;
-  createdAt: Date;
 };
 
 function isPaperLevel(value: string | null): value is PaperLevel {
@@ -35,7 +20,7 @@ function isPaperLevel(value: string | null): value is PaperLevel {
 }
 
 export default async function PaidCatalogPage() {
-  let papers: PaidPaperRow[] = [];
+  let papers: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   let legacy: Array<{
     slug: string;
     subject: string;
@@ -48,25 +33,7 @@ export default async function PaidCatalogPage() {
   }> = [];
 
   try {
-    papers = await db.generatedTest.findMany({
-      where: { status: 'PUBLISHED', isPaid: true },
-      orderBy: { publishedAt: 'desc' },
-      select: {
-        slug: true,
-        category: true,
-        titleEn: true,
-        topic: true,
-        difficulty: true,
-        paperLanguage: true,
-        pricePaise: true,
-        durationMinutes: true,
-        accessDays: true,
-        totalQuestions: true,
-        paperLevel: true,
-        publishedAt: true,
-        createdAt: true,
-      },
-    });
+    papers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
   } catch {
     papers = [];
   }
@@ -95,18 +62,26 @@ export default async function PaidCatalogPage() {
     const categories = [
       ...tre4SubjectSeries.map((subject) => subject.category),
       ...levelPapers
-        .map((paper) => paper.category)
+        .map((paper) => paper.subject)
         .filter((category, index, all) => all.indexOf(category) === index),
     ].filter((category, index, all) => all.indexOf(category) === index);
 
     return {
       level,
       groups: categories
-        .map((category) => ({
-          category,
-          slug: tre4SubjectsByCategory[category]?.slug ?? null,
-          paperCount: levelPapers.filter((paper) => paper.category === category).length,
-        }))
+        .map((category) => {
+          const groupPapers = levelPapers.filter((paper) => paper.subject === category);
+          const minPrice = groupPapers.length
+            ? Math.min(...groupPapers.map((paper) => paper.pricePaise))
+            : 0;
+          return {
+            category,
+            slug: tre4SubjectsByCategory[category]?.slug ?? null,
+            labelHi: tre4SubjectsByCategory[category]?.labelHi ?? category,
+            paperCount: groupPapers.length,
+            minPrice,
+          };
+        })
         .filter((group) => group.paperCount > 0),
     };
   }).filter((level) => level.groups.length > 0);
@@ -115,20 +90,20 @@ export default async function PaidCatalogPage() {
 
   return (
     <div className="container py-10 md:py-14 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-extrabold text-slate-900">Paid TRE 4 Papers</h1>
-      <p className="text-sm text-slate-500 mt-2">
-        Full papers follow the official pattern: 150 questions, 150 marks, 2 hours 30 minutes.
+      <h1 className="text-2xl font-extrabold text-slate-900">पेड TRE 4 पेपर</h1>
+      <p className="text-sm text-slate-600 mt-2">
+        पूरे पेपर आधिकारिक पैटर्न पर हैं: 150 प्रश्न, 150 अंक, 150 मिनट।
       </p>
 
       {papers.length === 0 ? (
-        <div className="card p-10 mt-8 text-center text-slate-500">
-          No paid full papers are published yet.
+        <div className="card p-10 mt-8 text-center text-slate-600">
+          अभी कोई पेड पूरा पेपर प्रकाशित नहीं है।
         </div>
       ) : (
         <div className="mt-8 space-y-8">
           {grouped.map((level) => (
             <section key={level.level}>
-              <h2 className="text-lg font-bold text-slate-900">{PAPER_LEVEL_LABELS[level.level].en}</h2>
+              <h2 className="text-lg font-bold text-slate-900">{PAPER_LEVEL_LABELS[level.level].hi}</h2>
               <div className="mt-4 space-y-4">
                 {level.groups.map((group) =>
                   group.slug ? (
@@ -137,9 +112,9 @@ export default async function PaidCatalogPage() {
                       href={paidSeriesHref(level.level, group.slug) as Route}
                       className="card block p-5 hover:border-brand-200"
                     >
-                      <h3 className="text-base font-semibold text-slate-900">{group.category}</h3>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {group.paperCount} paper{group.paperCount === 1 ? '' : 's'} · Open series
+                      <h3 className="text-base font-semibold text-slate-900">{group.labelHi}</h3>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {group.paperCount} पेपर · ₹{(group.minPrice / 100).toFixed(0)} से · सीरीज खोलें
                       </p>
                     </Link>
                   ) : (
@@ -154,16 +129,16 @@ export default async function PaidCatalogPage() {
 
           {ungrouped.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-slate-900">Other papers</h2>
+              <h2 className="text-lg font-bold text-slate-900">अन्य पेपर</h2>
               <div className="mt-4 flex flex-col gap-4">
                 {ungrouped.map((test) => (
                   <Link key={test.slug} href={`/paid/paper/${test.slug}`} className="card p-5 hover:border-brand-200">
-                    <div className="text-xs font-semibold text-brand-700">{test.category}</div>
+                    <div className="text-xs font-semibold text-brand-700">{test.subject}</div>
                     <h3 className="text-lg font-bold text-slate-900 mt-1">
-                      {paperSeriesNumber(test.topic) ? `Paper ${paperSeriesNumber(test.topic)}` : test.titleEn}
+                      {paperSeriesNumber(test.topic) ? `पेपर ${paperSeriesNumber(test.topic)}` : test.titleHi || test.title}
                     </h3>
-                    <p className="text-sm text-slate-500 mt-3">
-                      {test.difficulty} • ₹{(test.pricePaise / 100).toFixed(0)} • {test.totalQuestions} questions • {test.durationMinutes} min • {test.accessDays} days access
+                    <p className="text-sm text-slate-600 mt-3">
+                      ₹{(test.pricePaise / 100).toFixed(0)} · {test.totalQuestions} प्रश्न · {test.durationMinutes} मिनट
                     </p>
                   </Link>
                 ))}
@@ -175,15 +150,15 @@ export default async function PaidCatalogPage() {
 
       {legacy.length > 0 && (
         <div className="mt-12">
-          <h2 className="text-lg font-bold text-slate-800">Earlier subjective tests</h2>
+          <h2 className="text-lg font-bold text-slate-800">पुराने सब्जेक्टिव टेस्ट</h2>
           <div className="mt-4 flex flex-col gap-4">
             {legacy.map((test) => (
               <Link key={test.slug} href={`/paid/${test.slug}`} className="card p-5 hover:border-brand-200">
                 <div className="text-xs font-semibold text-brand-700">{test.subject}</div>
                 <h3 className="text-lg font-bold text-slate-900 mt-1">{test.titleEn}</h3>
                 {test.descriptionEn && <p className="text-sm text-slate-600 mt-2">{test.descriptionEn}</p>}
-                <p className="text-sm text-slate-500 mt-3">
-                  ₹{(test.pricePaise / 100).toFixed(0)} • {test._count.questions} questions • {test.durationMinutes} min • {test.accessDays} days access
+                <p className="text-sm text-slate-600 mt-3">
+                  ₹{(test.pricePaise / 100).toFixed(0)} · {test._count.questions} प्रश्न · {test.durationMinutes} मिनट · {test.accessDays} दिन एक्सेस
                 </p>
               </Link>
             ))}

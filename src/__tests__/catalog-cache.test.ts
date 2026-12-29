@@ -71,6 +71,18 @@ describe('2: getPublishedDbTests is wrapped in unstable_cache', () => {
       }),
     );
   });
+
+  it('unstable_cache also wraps getPublishedPaidPapers', async () => {
+    await import('@/lib/test-provider');
+    expect(unstable_cache).toHaveBeenCalledWith(
+      expect.any(Function),
+      ['published-paid-papers'],
+      expect.objectContaining({
+        tags: [PUBLIC_CATALOG_TAG],
+        revalidate: CATALOG_TTL_SECONDS,
+      }),
+    );
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -87,11 +99,14 @@ describe('3: invalidatePublishedTestsCache', () => {
     expect(revalidateTag).toHaveBeenCalledWith('published-tests');
   });
 
-  it('calls revalidatePath for all three public listing routes', () => {
+  it('calls revalidatePath for all public listing routes', () => {
     invalidatePublishedTestsCache();
+    expect(revalidatePath).toHaveBeenCalledWith('/');
+    expect(revalidatePath).toHaveBeenCalledWith('/paid');
     expect(revalidatePath).toHaveBeenCalledWith('/tre4');
     expect(revalidatePath).toHaveBeenCalledWith('/tre4/daily');
     expect(revalidatePath).toHaveBeenCalledWith('/tre4/topics');
+    expect(revalidatePath).toHaveBeenCalledWith('/tre4/subjects');
   });
 
   it('does NOT call revalidatePath for admin routes', () => {

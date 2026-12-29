@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PaidLogin } from '@/components/PaidLogin';
+import { PageLoading } from '@/components/PageLoading';
 
 type TestPayload = {
   test: {
@@ -99,7 +100,7 @@ export default function PaidTestDetailPage({ params }: { params: { slug: string 
     return <div className="container py-14 text-slate-600">{error}</div>;
   }
   if (!data) {
-    return <div className="container py-14 text-slate-400">Loading…</div>;
+    return <PageLoading label="पेपर खुल रहा है…" />;
   }
 
   return (

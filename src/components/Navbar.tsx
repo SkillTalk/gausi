@@ -8,12 +8,12 @@ import type { Route } from 'next';
 import { siteConfig } from '@/content/site';
 
 const mobileMenuItems: { href: Route; label: string }[] = [
-  { href: '/', label: 'Home' },
+  { href: '/', label: 'होम' },
   { href: '/tre4', label: 'BPSC TRE 4' },
-  { href: '/tre4/topics', label: 'Browse Topics' },
-  { href: '/tre4/daily', label: 'Daily Tests' },
-  { href: '/tre4/history', label: 'My Attempts' },
-  { href: '/paid', label: 'Paid Tests' },
+  { href: '/tre4/topics', label: 'टॉपिक' },
+  { href: '/tre4/daily', label: 'फ्री टेस्ट' },
+  { href: '/tre4/history', label: 'मेरे अटेम्प्ट' },
+  { href: '/paid', label: 'पेड पेपर' },
 ];
 
 /**
@@ -121,7 +121,7 @@ export function Navbar() {
           {/* Mobile hamburger — visible below md only */}
           <button
             type="button"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-label={menuOpen ? 'मेनू बंद करें' : 'मेनू खोलें'}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((o) => !o)}

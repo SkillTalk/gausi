@@ -10,6 +10,7 @@ import { useUser } from '@/hooks/useUser';
 import Link from 'next/link';
 import type { TestMeta } from '@/lib/test-provider';
 import { TRE4_MARKS } from '@/content/exams/tre4/config';
+import { PageLoading } from '@/components/PageLoading';
 
 type Props = {
   testSlug: string;
@@ -52,7 +53,7 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
   if (!testMeta) {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
-        <p className="text-slate-500">Test not found.</p>
+        <p className="text-slate-500">टेस्ट नहीं मिला।</p>
       </div>
     );
   }
@@ -79,11 +80,10 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
     router.push(`/tre4/${testSlug}/test`);
   };
 
-  // Loading skeleton — avoids layout flash
   if (step === 'loading') {
     return (
-      <div className="exam-surface flex items-center justify-center min-h-screen">
-        <div className="text-slate-400 text-sm">Loading…</div>
+      <div className="exam-surface min-h-screen">
+        <PageLoading label="निर्देश खुल रहे हैं…" fullScreen />
       </div>
     );
   }
@@ -91,8 +91,8 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
   return (
     <div className="exam-surface min-h-screen">
       <div className="container py-8 md:py-14 max-w-2xl mx-auto">
-        <Link href="/tre4/daily" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 mb-8">
-          ← Back to Daily Tests
+        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900 mb-8">
+          ← होम पर वापस
         </Link>
 
         {/* Test header */}
@@ -107,14 +107,14 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
           <div className="mb-6">
             <EmailEntry onSuccess={handleEmailSuccess} />
             <p className="text-center text-xs text-slate-400 mt-3">
-              You can also{' '}
+              अभी{' '}
               <button
                 onClick={() => setStep('instructions')}
                 className="underline hover:text-slate-600"
               >
-                skip for now
-              </button>{' '}
-              — your result won&apos;t be saved to your history.
+                छोड़ भी सकते हो
+              </button>
+              {' '}— तब रिजल्ट हिस्ट्री में सेव नहीं होगा।
             </p>
           </div>
         )}
@@ -125,34 +125,34 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
             {/* Identity banner */}
             {identity && (
               <div className="mb-4 rounded-xl bg-brand-50 border border-brand-100 px-4 py-3 text-sm text-brand-800 flex items-center justify-between gap-2">
-                <span>Saving history as <strong>{identity.email}</strong></span>
+                <span>हिस्ट्री सेव होगी: <strong>{identity.email}</strong></span>
                 <button
                   onClick={() => setStep('email')}
                   className="text-xs text-brand-600 hover:text-brand-900 underline whitespace-nowrap"
                 >
-                  Change
+                  बदलें
                 </button>
               </div>
             )}
 
             {/* Language selection */}
             <div className="card p-6 mb-6 text-center">
-              <h2 className="text-lg font-bold text-slate-900 mb-1">Choose Your Test Language</h2>
+              <h2 className="text-lg font-bold text-slate-900 mb-1">टेस्ट की भाषा चुनें</h2>
               <p className="text-sm text-slate-500 mb-5">
-                You can switch language during the test without resetting your answers or timer.
+                टेस्ट के दौरान भाषा बदल सकते हो। जवाब और टाइमर नहीं रुकेंगे।
               </p>
               <LanguageSelector selected={lang} onChange={setLang} showSwitchNote />
             </div>
 
             {/* Instructions */}
             <div className="card p-6 mb-6 space-y-5">
-              <h2 className="text-lg font-bold text-slate-900">Test Instructions</h2>
+              <h2 className="text-lg font-bold text-slate-900">टेस्ट निर्देश</h2>
 
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { icon: '📝', label: 'Questions', value: testMeta.totalQuestions },
-                  { icon: '⏱', label: 'Duration', value: `${testMeta.durationMinutes} min` },
-                  { icon: '🎯', label: 'Type', value: 'MCQ' },
+                  { icon: '📝', label: 'प्रश्न', value: testMeta.totalQuestions },
+                  { icon: '⏱', label: 'समय', value: `${testMeta.durationMinutes} मिनट` },
+                  { icon: '🎯', label: 'प्रकार', value: 'MCQ' },
                 ].map((s) => (
                   <div key={s.label} className="rounded-xl bg-brand-50 border border-brand-100 p-3 text-center">
                     <div className="text-xl">{s.icon}</div>
@@ -164,13 +164,13 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
 
               <div className="rounded-xl bg-slate-50 border border-slate-200 divide-y divide-slate-200 overflow-hidden">
                 <div className="px-4 py-2.5 font-semibold text-sm text-slate-700 bg-slate-100">
-                  Marking Scheme
+                  अंक योजना
                 </div>
                 {[
-                  { label: '✅ Correct answer', value: `+${marks.correct}`, colour: 'text-green-700' },
-                  { label: '❌ Wrong answer', value: formatMarkDisplay(marks.wrong), colour: 'text-red-700' },
-                  { label: 'E — I do not want to answer', value: `${marks.optionE === 0 ? '0 (no penalty)' : marks.optionE}`, colour: 'text-amber-700' },
-                  { label: '— Not answered', value: `${marks.unanswered}`, colour: 'text-slate-600' },
+                  { label: '✅ सही जवाब', value: `+${marks.correct}`, colour: 'text-green-700' },
+                  { label: '❌ गलत जवाब', value: formatMarkDisplay(marks.wrong), colour: 'text-red-700' },
+                  { label: 'E — मैं जवाब नहीं देना चाहता', value: `${marks.optionE === 0 ? '0 (कोई कटौती नहीं)' : marks.optionE}`, colour: 'text-amber-700' },
+                  { label: '— जवाब नहीं दिया', value: `${marks.unanswered}`, colour: 'text-slate-600' },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between px-4 py-2.5 text-sm">
                     <span className="text-slate-700">{row.label}</span>
@@ -180,15 +180,15 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
               </div>
 
               <div className="space-y-2.5 text-sm text-slate-700">
-                <InfoRow icon="🔤">Options A, B, C, D are regular answers. <strong>Option E</strong> means you choose to skip — no negative marking.</InfoRow>
-                <InfoRow icon="⏱">Timer starts when you click <strong>Start Test</strong> and continues even if you refresh the page.</InfoRow>
-                <InfoRow icon="💾">Your answers are auto-saved as you go.</InfoRow>
-                <InfoRow icon="📱">Use the question palette to jump to any question.</InfoRow>
+                <InfoRow icon="🔤">A, B, C, D सामान्य जवाब हैं। <strong>विकल्प E</strong> चुनने पर प्रश्न छोड़ सकते हो — नेगेटिव मार्किंग नहीं लगती।</InfoRow>
+                <InfoRow icon="⏱"><strong>टेस्ट शुरू करें</strong> दबाने पर टाइमर चलता है। पेज रिफ्रेश होने पर भी टाइमर नहीं रुकता।</InfoRow>
+                <InfoRow icon="💾">जवाब अपने आप सेव होते रहते हैं।</InfoRow>
+                <InfoRow icon="📱">क्वेश्चन पैलेट से किसी भी प्रश्न पर जा सकते हो।</InfoRow>
               </div>
             </div>
 
             <button onClick={handleStart} className="btn-primary w-full py-4 text-base">
-              Start Test — {lang === 'hi' ? 'हिंदी' : 'English'}
+              टेस्ट शुरू करें — {lang === 'hi' ? 'हिंदी' : 'English'}
             </button>
           </>
         )}

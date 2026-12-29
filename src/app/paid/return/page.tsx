@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { PageLoading } from '@/components/PageLoading';
 
 function ReturnInner() {
   const params = useSearchParams();
@@ -40,7 +41,7 @@ function ReturnInner() {
 
 export default function PaidReturnPage() {
   return (
-    <Suspense fallback={<div className="container py-14 text-slate-400">Loading…</div>}>
+    <Suspense fallback={<PageLoading label="पेमेंट जाँच हो रही है…" />}>
       <ReturnInner />
     </Suspense>
   );

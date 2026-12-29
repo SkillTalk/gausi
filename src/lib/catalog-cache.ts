@@ -51,9 +51,13 @@ export function invalidatePublishedTestsCache(): void {
     // Invalidate data-level cache (unstable_cache entries)
     revalidateTag(PUBLIC_CATALOG_TAG);
     // Invalidate page-level ISR cache for all public listing routes
+    revalidatePath('/');
+    revalidatePath('/paid');
+    revalidatePath('/paid', 'layout');
     revalidatePath('/tre4');
     revalidatePath('/tre4/daily');
     revalidatePath('/tre4/topics');
+    revalidatePath('/tre4/subjects');
   } catch (err) {
     // Degraded gracefully — cache will expire via CATALOG_TTL_SECONDS TTL.
     console.warn(

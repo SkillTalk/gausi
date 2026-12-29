@@ -13,7 +13,7 @@ import { tre4SubjectsBySlug } from '@/content/exams/tre4/subjects';
 import { getPublishedPaidPapers } from '@/lib/test-provider';
 import { difficultyLabelHi, languageLabelHi, sortPaperSeries } from '@/lib/paid/paper-series';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 type Props = { params: { level: string; subject: string } };
 

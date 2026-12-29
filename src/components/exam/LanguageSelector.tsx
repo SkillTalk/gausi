@@ -16,7 +16,7 @@ export function LanguageSelector({ selected, onChange, showSwitchNote = false }:
       <div
         className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 gap-1"
         role="radiogroup"
-        aria-label="Choose language"
+        aria-label="भाषा चुनें"
       >
         <LangButton lang="hi" label="हिंदी" selected={selected} onClick={onChange} />
         <LangButton lang="en" label="English" selected={selected} onClick={onChange} />
@@ -24,7 +24,7 @@ export function LanguageSelector({ selected, onChange, showSwitchNote = false }:
 
       {showSwitchNote && (
         <p className="text-xs text-slate-500 text-center max-w-xs">
-          Switching language will not reset your timer or selected answers.
+          भाषा बदलने पर टाइमर या चुने हुए जवाब नहीं हटेंगे।
         </p>
       )}
     </div>

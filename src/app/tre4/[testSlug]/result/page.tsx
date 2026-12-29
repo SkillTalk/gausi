@@ -19,6 +19,7 @@ import { AllAnswerReview } from '@/components/exam/AllAnswerReview';
 import { LanguageSelector } from '@/components/exam/LanguageSelector';
 import { loadPendingAttempt, clearPendingAttempt } from '@/lib/exam/pending-attempt';
 import { addAttempt } from '@/lib/exam/history';
+import { PageLoading } from '@/components/PageLoading';
 
 type PageProps = { params: { testSlug: string } };
 
@@ -244,7 +245,7 @@ export default function ResultPage({ params }: PageProps) {
   if (testLoading || saveStatus === 'saving') {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
-        <div className="text-slate-400 text-sm">Scoring your test…</div>
+        <PageLoading label="रिजल्ट तैयार हो रहा है…" fullScreen />
       </div>
     );
   }

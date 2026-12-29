@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import type { Route } from 'next';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { tre4TopicGroups } from '@/content/exams/tre4/topics';
 import { tre4SubjectSeries } from '@/content/exams/tre4/subjects';
-import { PAPER_LEVELS, type PaperLevel } from '@/content/exams/tre4/paper';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 import {
   HomeClient,
@@ -12,7 +10,7 @@ import {
   type HomePaidPaper,
 } from '@/components/home/HomeClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: { absolute: 'BPSC TRE 4 Mock Test | GAUSI' },
@@ -20,10 +18,6 @@ export const metadata: Metadata = {
     'BPSC TRE 4 mock test for Bihar teacher exam. Choose Class 1–5, 6–8, 9–10 or 11–12 and practise full papers: 150 questions, 150 marks, 150 minutes.',
   alternates: { canonical: '/' },
 };
-
-function isPaperLevel(value: string | undefined): value is PaperLevel {
-  return !!value && (PAPER_LEVELS as readonly string[]).includes(value);
-}
 
 export default async function HomePage() {
   let dbTests: Awaited<ReturnType<typeof getPublishedDbTests>> = [];
@@ -97,12 +91,10 @@ export default async function HomePage() {
     freeSubjectCounts.set(test.subject, (freeSubjectCounts.get(test.subject) ?? 0) + 1);
   }
 
-  const savedClass = cookies().get('gausi_home_class')?.value;
   const latestTest = allFree[0] ?? null;
 
   return (
     <HomeClient
-      initialLevel={isPaperLevel(savedClass) ? savedClass : null}
       latestTest={latestTest}
       recentTests={allFree.slice(1, 6)}
       paidPapers={paidPapers}

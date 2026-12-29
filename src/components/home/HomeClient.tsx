@@ -68,7 +68,6 @@ type ResumeCandidate = {
 };
 
 type Props = {
-  initialLevel: PaperLevel | null;
   latestTest: HomeFreeTest | null;
   recentTests: HomeFreeTest[];
   paidPapers: HomePaidPaper[];
@@ -92,6 +91,16 @@ function isPaperLevel(value: string | null | undefined): value is PaperLevel {
 
 function rupees(pricePaise: number) {
   return `₹${(pricePaise / 100).toFixed(0)}`;
+}
+
+function todayInIndia() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+}
+
+function formatHindiDate(date: string) {
+  const parsed = new Date(`${date}T00:00:00+05:30`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return parsed.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short' });
 }
 
 function persistClass(level: PaperLevel | null) {
@@ -150,8 +159,13 @@ function isSubjectPaper(paper: HomePaidPaper) {
   return tre4SubjectSeries.some((subject) => subject.category === paper.subject);
 }
 
+function minPriceLabel(papers: HomePaidPaper[]) {
+  if (papers.length === 0) return null;
+  const min = Math.min(...papers.map((paper) => paper.pricePaise));
+  return rupees(min);
+}
+
 export function HomeClient({
-  initialLevel,
   latestTest,
   recentTests,
   paidPapers,
@@ -159,21 +173,19 @@ export function HomeClient({
   topics,
   subjects,
 }: Props) {
-  const [level, setLevel] = useState<PaperLevel | null>(initialLevel);
+  const [level, setLevel] = useState<PaperLevel | null>(null);
   const [resume, setResume] = useState<ResumeTarget | null>(null);
 
   useEffect(() => {
-    if (!initialLevel) {
-      const saved =
-        window.localStorage.getItem(CLASS_STORAGE_KEY) ??
-        window.localStorage.getItem(DEMO_CLASS_STORAGE_KEY);
-      if (isPaperLevel(saved)) {
-        setLevel(saved);
-        persistClass(saved);
-      }
+    const saved =
+      window.localStorage.getItem(CLASS_STORAGE_KEY) ??
+      window.localStorage.getItem(DEMO_CLASS_STORAGE_KEY);
+    if (isPaperLevel(saved)) {
+      setLevel(saved);
+      persistClass(saved);
     }
     setResume(findResumeTarget(resumeTests));
-  }, [initialLevel, resumeTests]);
+  }, [resumeTests]);
 
   function chooseLevel(next: PaperLevel) {
     setLevel(next);
@@ -203,6 +215,9 @@ export function HomeClient({
       (paper) => !tre4SubjectSeries.some((subject) => subject.category === paper.subject),
     ),
   );
+  const comingSoonSubjects = tre4SubjectSeries.filter(
+    (subject) => !classSubjectPapers.some((paper) => paper.subject === subject.category),
+  );
 
   const papersByClass = useMemo(() => {
     const counts = new Map<PaperLevel, number>();
@@ -219,17 +234,18 @@ export function HomeClient({
   const readyTopics = topics.filter((topic) => topic.testCount > 0);
   const startHref = (latestTest ? `/tre4/${latestTest.slug}/instructions` : '/tre4/daily') as Route;
   const selectedClassLabel = level ? PAPER_LEVEL_LABELS[level].hi : null;
+  const latestIsToday = latestTest?.date === todayInIndia();
 
   return (
     <div className="bg-[#F4F6FB] pb-10 text-slate-900">
       <div className="container space-y-5 py-5 sm:py-7">
         <section className="rounded-3xl bg-slate-900 px-5 py-6 text-white sm:px-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">BPSC TRE 4 · Paid papers</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">बिहार · BPSC TRE 4</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-            {FULL_PAPER_QUESTIONS} प्रश्न · {FULL_PAPER_MINUTES} मिनट
+            BPSC TRE 4 मॉक टेस्ट
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
-            वर्ग चुनें। फिर उस वर्ग का पूरा पेपर, या वर्ग के अंदर विषयवार पेपर खोलें। हर पेपर {FULL_PAPER_MARKS} अंक का है।
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
+            अपना वर्ग चुनें। हर पूरा पेपर {FULL_PAPER_QUESTIONS} प्रश्न, {FULL_PAPER_MARKS} अंक और {FULL_PAPER_MINUTES} मिनट का है। फ्री प्रैक्टिस भी यहीं से शुरू कर सकते हो।
           </p>
           <div className="mt-5 grid grid-cols-3 gap-2 text-center sm:max-w-md">
             {[
@@ -239,17 +255,31 @@ export function HomeClient({
             ].map(([value, label]) => (
               <div key={label} className="rounded-2xl bg-white/10 px-2 py-3">
                 <p className="text-xl font-semibold">{value}</p>
-                <p className="text-[11px] text-white/60">{label}</p>
+                <p className="text-[11px] text-white/70">{label}</p>
               </div>
             ))}
           </div>
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+            <a
+              href="#choose-class"
+              className="inline-flex h-12 items-center justify-center rounded-2xl bg-white px-5 text-sm font-semibold text-slate-900"
+            >
+              अपना वर्ग चुनें
+            </a>
+            <a
+              href="#free-practice"
+              className="inline-flex h-12 items-center justify-center rounded-2xl bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-white/20"
+            >
+              फ्री प्रैक्टिस देखें
+            </a>
+          </div>
         </section>
 
-        <section>
+        <section id="choose-class">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold tracking-tight">अपना वर्ग चुनें</h2>
-              <p className="mt-1 text-sm text-slate-500">पेपर वर्ग के हिसाब से हैं।</p>
+              <p className="mt-1 text-sm text-slate-600">पेपर वर्ग के हिसाब से हैं।</p>
             </div>
           </div>
 
@@ -261,6 +291,7 @@ export function HomeClient({
                 <button
                   key={item}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => chooseLevel(item)}
                   className={`rounded-2xl p-4 text-left ring-1 transition ${
                     selected
@@ -269,10 +300,10 @@ export function HomeClient({
                   }`}
                 >
                   <p className="text-base font-semibold">{PAPER_LEVEL_LABELS[item].hi}</p>
-                  <p className={`mt-1 text-xs ${selected ? 'text-white/60' : 'text-slate-500'}`}>
+                  <p className={`mt-1 text-xs ${selected ? 'text-white/70' : 'text-slate-600'}`}>
                     {PAPER_LEVEL_LABELS[item].en}
                   </p>
-                  <p className={`mt-4 text-xs font-medium ${selected ? 'text-amber-200' : 'text-slate-500'}`}>
+                  <p className={`mt-4 text-xs font-medium ${selected ? 'text-amber-200' : 'text-slate-600'}`}>
                     {count > 0 ? `${count} पेपर उपलब्ध` : 'पेपर जल्द आएगा'}
                   </p>
                 </button>
@@ -284,7 +315,7 @@ export function HomeClient({
         {level && (
           <section className="space-y-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{selectedClassLabel}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">{selectedClassLabel}</p>
               <h2 className="mt-1 text-lg font-semibold tracking-tight">इस वर्ग के पेड पेपर</h2>
             </div>
 
@@ -298,8 +329,8 @@ export function HomeClient({
                     <h3 className="mt-3 text-xl font-semibold leading-snug tracking-tight">
                       पेपर {paper.seriesNumber}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-500">{paper.titleHi || paper.title}</p>
-                    <p className="mt-3 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-slate-600">{paper.titleHi || paper.title}</p>
+                    <p className="mt-3 text-sm text-slate-600">
                       {difficultyLabelHi(paper.difficultyLabel)}
                       {languageLabelHi(paper.paperLanguage) ? ` · ${languageLabelHi(paper.paperLanguage)}` : ''}
                       {' · '}
@@ -313,76 +344,70 @@ export function HomeClient({
                     </Link>
                   </article>
                 ))
-              : level === 'CLASS_1_5' && (
+              : papersForLevel.length === 0 && (
                   <div className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-                    <h3 className="text-lg font-semibold">{selectedClassLabel} का पूरा पेपर अभी नहीं है</h3>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <h3 className="text-lg font-semibold">{selectedClassLabel} के पेपर अभी नहीं हैं</h3>
+                    <p className="mt-1 text-sm text-slate-600">
                       यह पेपर {FULL_PAPER_QUESTIONS} प्रश्न और {FULL_PAPER_MINUTES} मिनट का होगा। नीचे फ्री प्रैक्टिस से तैयारी जारी रख सकते हो।
                     </p>
+                    <a
+                      href="#free-practice"
+                      className="mt-4 inline-flex h-11 items-center justify-center rounded-2xl bg-slate-900 px-4 text-sm font-semibold text-white"
+                    >
+                      फ्री प्रैक्टिस खोलें
+                    </a>
                   </div>
                 )}
 
-            {level !== 'CLASS_1_5' && (
+            {level !== 'CLASS_1_5' && classSubjectGroups.length + leftoverSubjectPapers.length > 0 && (
               <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <h3 className="text-base font-semibold tracking-tight">विषयवार पेपर</h3>
-                <p className="mt-1 text-sm text-slate-500">
+                <h3 className="text-base font-semibold tracking-tight">विषयवार पूरे पेपर</h3>
+                <p className="mt-1 text-sm text-slate-600">
                   {selectedClassLabel} के अंदर विषय चुनें। हर विषय पेपर भी 150 प्रश्न · 150 मिनट का है।
                 </p>
 
-                {(classSubjectGroups.length > 0 || leftoverSubjectPapers.length > 0) && (
-                  <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3">
-                    {classSubjectGroups.map((subject) => (
-                      <Link
-                        key={subject.slug}
-                        href={paidSeriesHref(level, subject.slug) as Route}
-                        className="rounded-2xl bg-slate-900 p-4 text-white"
-                      >
-                        <p className="font-semibold">{subject.labelHi}</p>
-                        <p className="mt-1 text-xs text-white/60">
-                          {subject.papers.length} पेपर · सीरीज खोलें
-                        </p>
-                      </Link>
-                    ))}
-                    {leftoverSubjectPapers.map((paper) => (
-                      <Link
-                        key={paper.slug}
-                        href={`/paid/paper/${paper.slug}` as Route}
-                        className="rounded-2xl bg-slate-900 p-4 text-white"
-                      >
-                        <p className="font-semibold">{paper.subject}</p>
-                        <p className="mt-1 text-xs text-white/60">पेपर {paper.seriesNumber}</p>
-                      </Link>
-                    ))}
-                  </div>
-                )}
+                <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3">
+                  {classSubjectGroups.map((subject) => (
+                    <Link
+                      key={subject.slug}
+                      href={paidSeriesHref(level, subject.slug) as Route}
+                      className="rounded-2xl bg-slate-900 p-4 text-white"
+                    >
+                      <p className="font-semibold">{subject.labelHi}</p>
+                      <p className="mt-1 text-xs text-white/70">
+                        {subject.papers.length} पेपर · {minPriceLabel(subject.papers)} से
+                      </p>
+                    </Link>
+                  ))}
+                  {leftoverSubjectPapers.map((paper) => (
+                    <Link
+                      key={paper.slug}
+                      href={`/paid/paper/${paper.slug}` as Route}
+                      className="rounded-2xl bg-slate-900 p-4 text-white"
+                    >
+                      <p className="font-semibold">{paper.subject}</p>
+                      <p className="mt-1 text-xs text-white/70">
+                        पेपर {paper.seriesNumber} · {rupees(paper.pricePaise)}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
 
-                {tre4SubjectSeries.some(
-                  (subject) => !classSubjectPapers.some((paper) => paper.subject === subject.category),
-                ) && (
-                  <div className="mt-4">
-                    <p className="text-xs font-medium text-slate-500">जल्द आने वाले विषय</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {tre4SubjectSeries
-                        .filter((subject) => !classSubjectPapers.some((paper) => paper.subject === subject.category))
-                        .map((subject) => (
-                          <span
-                            key={subject.slug}
-                            className="cursor-default rounded-full bg-slate-100 px-3 py-2 text-sm text-slate-400"
-                          >
-                            {subject.labelHi} · जल्द
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-                )}
-                {classSubjectPapers.length === 0 && (
-                  <p className="mt-3 text-sm text-slate-500">इन विषयों के पेपर जल्द आएंगे।</p>
+                {comingSoonSubjects.length > 0 && (
+                  <details className="mt-4 rounded-2xl bg-slate-50 px-4 py-3">
+                    <summary className="cursor-pointer text-sm font-medium text-slate-700">
+                      {comingSoonSubjects.length} विषय जल्द आएंगे
+                    </summary>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                      {comingSoonSubjects.map((subject) => subject.labelHi).join(', ')}
+                    </p>
+                  </details>
                 )}
               </div>
             )}
 
-            {level === 'CLASS_1_5' && (
-              <p className="text-sm text-slate-500">
+            {level === 'CLASS_1_5' && classFullPapers.length > 0 && (
+              <p className="text-sm text-slate-600">
                 वर्ग 1–5 का पेपर भाषा + सामान्य अध्ययन का है। इसमें अलग विषय पेपर नहीं होता।
               </p>
             )}
@@ -393,7 +418,7 @@ export function HomeClient({
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">सभी के लिए</p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">फ्री प्रैक्टिस</h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-slate-600">
               डेली टेस्ट, टॉपिक और पुराने फ्री पेपर यहीं हैं। वर्ग चुनने की जरूरत नहीं।
             </p>
           </div>
@@ -414,13 +439,15 @@ export function HomeClient({
           {latestTest && (
             <article className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">आज का फ्री टेस्ट</p>
-                <p className="text-xs font-medium text-slate-500">
-                  {latestTest.totalQuestions} प्रश्न · {latestTest.durationMinutes} मिनट
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
+                  {latestIsToday ? 'आज का फ्री टेस्ट' : 'नया फ्री टेस्ट'}
+                </p>
+                <p className="text-xs font-medium text-slate-600">
+                  {formatHindiDate(latestTest.date)} · {latestTest.totalQuestions} प्रश्न · {latestTest.durationMinutes} मिनट
                 </p>
               </div>
               <h3 className="mt-3 text-xl font-semibold leading-snug tracking-tight">{latestTest.titleHi}</h3>
-              <p className="mt-1 text-sm text-slate-500">{latestTest.title}</p>
+              <p className="mt-1 text-sm text-slate-600">{latestTest.title}</p>
               <Link
                 href={startHref}
                 className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-brand-600 text-base font-semibold text-white hover:bg-brand-700"
@@ -433,19 +460,19 @@ export function HomeClient({
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Link href="/tre4/daily" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
               <p className="font-semibold">डेली टेस्ट</p>
-              <p className="mt-1 text-sm text-slate-500">सभी फ्री पेपर</p>
+              <p className="mt-1 text-sm text-slate-600">सभी फ्री पेपर</p>
             </Link>
             <Link href="/tre4/topics" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
               <p className="font-semibold">टॉपिक</p>
-              <p className="mt-1 text-sm text-slate-500">कमजोर विषय</p>
+              <p className="mt-1 text-sm text-slate-600">कमजोर विषय</p>
             </Link>
             <Link href="/tre4/history" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
               <p className="font-semibold">अटेम्प्ट</p>
-              <p className="mt-1 text-sm text-slate-500">पिछला स्कोर</p>
+              <p className="mt-1 text-sm text-slate-600">पिछला स्कोर</p>
             </Link>
             <Link href="/tre4/revision" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
               <p className="font-semibold">रिवीजन</p>
-              <p className="mt-1 text-sm text-slate-500">गलत प्रश्न</p>
+              <p className="mt-1 text-sm text-slate-600">गलत प्रश्न</p>
             </Link>
           </div>
 
@@ -465,7 +492,7 @@ export function HomeClient({
                     className="rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
                   >
                     {topic.labelHi}
-                    <span className="ml-1 text-slate-500">{topic.testCount}</span>
+                    <span className="ml-1 text-slate-600">{topic.testCount}</span>
                   </Link>
                 ))}
               </div>
@@ -488,7 +515,7 @@ export function HomeClient({
                     className="rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
                   >
                     {subject.labelHi}
-                    <span className="ml-1 text-slate-500">{subject.testCount}</span>
+                    <span className="ml-1 text-slate-600">{subject.testCount}</span>
                   </Link>
                 ))}
               </div>
@@ -514,7 +541,7 @@ export function HomeClient({
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{test.titleHi || test.title}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-600">
                         {test.subject} · {test.totalQuestions} प्रश्न · {test.durationMinutes} मिनट
                       </p>
                     </div>

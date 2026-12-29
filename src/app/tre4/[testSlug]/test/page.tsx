@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTest } from '@/hooks/useTest';
+import { PageLoading } from '@/components/PageLoading';
 import {
   loadSession,
   saveSession,
@@ -190,7 +191,7 @@ export default function TestPage({ params }: PageProps) {
   if (testLoading) {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
-        <div className="text-slate-400 text-sm">Loading test…</div>
+        <PageLoading label="टेस्ट खुल रहा है…" fullScreen />
       </div>
     );
   }
@@ -198,7 +199,7 @@ export default function TestPage({ params }: PageProps) {
   if (!test) {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
-        <p className="text-slate-500">Test not found.</p>
+        <p className="text-slate-500">टेस्ट नहीं मिला।</p>
       </div>
     );
   }
@@ -206,7 +207,7 @@ export default function TestPage({ params }: PageProps) {
   if (!session) {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
-        <div className="text-slate-400 text-sm">Loading session…</div>
+        <PageLoading label="सेशन खुल रहा है…" fullScreen />
       </div>
     );
   }

@@ -281,8 +281,8 @@ export async function getPublishedDbTests(
   return _cachedFetchPublishedDbTests(filters);
 }
 
-export async function getPublishedPaidPapers(
-  filters: { category?: string; exam?: string } = {},
+async function _fetchPublishedPaidPapers(
+  filters: { category?: string; exam?: string },
 ): Promise<PublishedTestSummary[]> {
   const rows = await db.generatedTest.findMany({
     where: {
@@ -332,6 +332,18 @@ export async function getPublishedPaidPapers(
     paperFormat: r.paperFormat,
     paperLevel: r.paperLevel,
   }));
+}
+
+const _cachedFetchPublishedPaidPapers = unstable_cache(
+  _fetchPublishedPaidPapers,
+  ['published-paid-papers'],
+  { tags: [PUBLIC_CATALOG_TAG], revalidate: CATALOG_TTL_SECONDS },
+);
+
+export async function getPublishedPaidPapers(
+  filters: { category?: string; exam?: string } = {},
+): Promise<PublishedTestSummary[]> {
+  return _cachedFetchPublishedPaidPapers(filters);
 }
 
 // ─── Minimal test metadata for the instructions page ─────────────────────────

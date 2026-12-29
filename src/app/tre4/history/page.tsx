@@ -6,6 +6,7 @@ import { useUser } from '@/hooks/useUser';
 import { EmailEntry } from '@/components/EmailEntry';
 import { formatTimeHuman } from '@/lib/exam/scoring';
 import type { DbAttempt, UserIdentity } from '@/types/exam';
+import { PageLoading } from '@/components/PageLoading';
 
 export default function HistoryPage() {
   const { identity, loaded, setIdentity, clearUser } = useUser();
@@ -54,11 +55,11 @@ export default function HistoryPage() {
 
         <div className="flex items-start justify-between mb-6 gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">My Test History</h1>
+            <h1 className="text-2xl font-extrabold text-slate-900">मेरे अटेम्प्ट</h1>
             <p className="text-sm text-slate-500 mt-1">
               {identity
-                ? `Showing history for ${identity.email}`
-                : 'Enter your email to view your test history'}
+                ? `${identity.email} की हिस्ट्री`
+                : 'हिस्ट्री देखने के लिए ईमेल लिखें'}
             </p>
           </div>
           {identity && (
@@ -66,7 +67,7 @@ export default function HistoryPage() {
               onClick={handleChangeEmail}
               className="text-xs text-slate-500 hover:text-slate-900 underline whitespace-nowrap mt-1"
             >
-              Change Email
+              ईमेल बदलें
             </button>
           )}
         </div>
@@ -78,20 +79,18 @@ export default function HistoryPage() {
 
         {/* Loading */}
         {fetchStatus === 'loading' && (
-          <div className="card p-10 text-center text-slate-400 animate-pulse">
-            Loading history…
-          </div>
+          <PageLoading label="अटेम्प्ट खुल रहे हैं…" />
         )}
 
         {/* Error */}
         {fetchStatus === 'error' && (
           <div className="card p-6 text-center">
-            <p className="text-slate-600 mb-3">Could not load history. Please try again.</p>
+            <p className="text-slate-600 mb-3">हिस्ट्री नहीं खुल सकी। फिर कोशिश करें।</p>
             <button
               onClick={() => identity && loadHistory(identity.userId)}
               className="btn-secondary text-sm"
             >
-              Retry
+              फिर कोशिश करें
             </button>
           </div>
         )}
@@ -99,11 +98,11 @@ export default function HistoryPage() {
         {/* Empty */}
         {fetchStatus === 'done' && attempts.length === 0 && (
           <div className="card p-10 text-center text-slate-400">
-            No attempts yet.{' '}
+            अभी कोई अटेम्प्ट नहीं है।{' '}
             <Link href="/tre4/daily" className="text-brand-600 underline">
-              Start a test
-            </Link>{' '}
-            to see your history.
+              टेस्ट शुरू करें
+            </Link>
+            {' '}तो हिस्ट्री यहाँ दिखेगी।
           </div>
         )}
 
@@ -136,26 +135,26 @@ function AttemptCard({ attempt: a }: { attempt: DbAttempt }) {
           <div className="text-xl font-extrabold text-brand-700">
             {a.score}/{a.maxScore}
           </div>
-          <div className="text-xs text-slate-500">{a.accuracy}% accuracy</div>
+          <div className="text-xs text-slate-500">{a.accuracy}% सटीकता</div>
         </div>
       </div>
 
       <p className="text-xs text-slate-400 mb-3">
-        Attempt #{a.attemptNumber} •{' '}
-        {new Date(a.submittedAt).toLocaleString('en-IN')} •{' '}
+        अटेम्प्ट #{a.attemptNumber} ·{' '}
+        {new Date(a.submittedAt).toLocaleString('hi-IN')} ·{' '}
         {a.language === 'hi' ? 'हिंदी' : 'English'}
       </p>
 
       <div className="flex flex-wrap gap-2 text-xs font-medium mb-4">
-        <Chip colour="green">✅ {a.correct} Correct</Chip>
-        <Chip colour="red">❌ {a.wrong} Wrong</Chip>
-        <Chip colour="amber">E {a.optionE} Option E</Chip>
-        <Chip colour="slate">— {a.unanswered} Unanswered</Chip>
+        <Chip colour="green">✅ {a.correct} सही</Chip>
+        <Chip colour="red">❌ {a.wrong} गलत</Chip>
+        <Chip colour="amber">E {a.optionE} विकल्प E</Chip>
+        <Chip colour="slate">— {a.unanswered} नहीं दिए</Chip>
         <Chip colour="indigo">⏱ {formatTimeHuman(a.timeUsedSeconds * 1000)}</Chip>
       </div>
 
       <Link href={`/tre4/history/${a.id}`} className="btn-secondary text-xs py-2 block text-center">
-        View Result
+        रिजल्ट देखें
       </Link>
     </div>
   );

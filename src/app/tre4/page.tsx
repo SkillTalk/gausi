@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { tre4TopicGroups } from '@/content/exams/tre4/topics';
@@ -6,6 +7,7 @@ import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider
 import { paperSeriesNumber } from '@/lib/paid/paper-series';
 import { RecentAttempts } from '@/components/RecentAttempts';
 import { Tre4ClassLanding } from '@/components/tre4/Tre4ClassLanding';
+import { PageLoading } from '@/components/PageLoading';
 
 // ISR: revalidate every 60 s. Data-level cache in getPublishedDbTests
 // is also tagged 'published-tests' and invalidated immediately on publish/archive.
@@ -18,11 +20,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/tre4' },
 };
 
-export default async function TRE4Page({
-  searchParams,
-}: {
-  searchParams?: { varg?: string };
-}) {
+export default async function TRE4Page() {
   // Gather all published tests (static + DB), newest first
   type TestCard = {
     id: string; slug: string; date: string; title: string; titleHi: string;
@@ -51,26 +49,27 @@ export default async function TRE4Page({
 
   return (
     <div className="min-h-screen bg-exam-bg">
-      <Tre4ClassLanding
-        selectedSlug={searchParams?.varg}
-        papers={paidPapers.map((paper) => ({
-          slug: paper.slug,
-          subject: paper.subject,
-          paperLevel: paper.paperLevel,
-          paperFormat: paper.paperFormat,
-          totalQuestions: paper.totalQuestions,
-          durationMinutes: paper.durationMinutes,
-          topic: paper.topic,
-          publishedAt: paper.publishedAt,
-        }))}
-      />
+      <Suspense fallback={<PageLoading label="वर्ग के पेपर खुल रहे हैं…" />}>
+        <Tre4ClassLanding
+          papers={paidPapers.map((paper) => ({
+            slug: paper.slug,
+            subject: paper.subject,
+            paperLevel: paper.paperLevel,
+            paperFormat: paper.paperFormat,
+            totalQuestions: paper.totalQuestions,
+            durationMinutes: paper.durationMinutes,
+            topic: paper.topic,
+            publishedAt: paper.publishedAt,
+          }))}
+        />
+      </Suspense>
 
       <div className="container py-10 md:py-14 space-y-12">
 
         {/* Today's test card */}
         {latestTest && (
           <section>
-            <h2 className="text-xl font-bold text-slate-900 mb-4">Today&apos;s Test</h2>
+            <h2 className="text-xl font-bold text-slate-900 mb-4">नया फ्री टेस्ट</h2>
             <div className="card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="h-16 w-16 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl">
                 📜
@@ -81,10 +80,10 @@ export default async function TRE4Page({
                   <span className="text-xs font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">{latestTest.difficulty}</span>
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">{latestTest.title}</h3>
-                <p className="text-sm text-slate-500 mt-0.5">{latestTest.titleHi} • {latestTest.totalQuestions} Questions • {latestTest.durationMinutes} min</p>
+                <p className="text-sm text-slate-500 mt-0.5">{latestTest.titleHi} · {latestTest.totalQuestions} प्रश्न · {latestTest.durationMinutes} मिनट</p>
               </div>
               <Link href={`/tre4/${latestTest.slug}/instructions`} className="btn-primary whitespace-nowrap">
-                Start Test →
+                टेस्ट शुरू करें
               </Link>
             </div>
           </section>
@@ -93,8 +92,8 @@ export default async function TRE4Page({
         {paidPapers.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-slate-900">Paid Full Papers</h2>
-              <Link href="/paid" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">All Paid Tests →</Link>
+              <h2 className="text-xl font-bold text-slate-900">पेड पूरे पेपर</h2>
+              <Link href="/paid" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">सभी पेड पेपर</Link>
             </div>
             <div className="flex flex-col gap-3">
               {paidPapers.map((test) => (
@@ -102,13 +101,13 @@ export default async function TRE4Page({
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-slate-800 truncate">
                       {test.subject}
-                      {paperSeriesNumber(test.topic) ? ` · Paper ${paperSeriesNumber(test.topic)}` : ` · ${test.title}`}
+                      {paperSeriesNumber(test.topic) ? ` · पेपर ${paperSeriesNumber(test.topic)}` : ` · ${test.titleHi || test.title}`}
                     </div>
                     <div className="text-xs text-slate-500">
-                      {test.difficultyLabel} • {test.totalQuestions}Q • {test.durationMinutes} min • ₹{(test.pricePaise / 100).toFixed(0)}
+                      {test.totalQuestions} प्रश्न · {test.durationMinutes} मिनट · ₹{(test.pricePaise / 100).toFixed(0)}
                     </div>
                   </div>
-                  <span className="btn-secondary text-xs py-1.5 px-3 whitespace-nowrap">Unlock</span>
+                  <span className="btn-secondary text-xs py-1.5 px-3 whitespace-nowrap">खोलें</span>
                 </Link>
               ))}
             </div>
@@ -118,8 +117,8 @@ export default async function TRE4Page({
         {/* Subjects */}
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-slate-900">Topic-wise Practice</h2>
-            <Link href="/tre4/topics" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">View All →</Link>
+            <h2 className="text-xl font-bold text-slate-900">टॉपिक प्रैक्टिस</h2>
+            <Link href="/tre4/topics" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">सभी देखें</Link>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {tre4TopicGroups.map((group) => (
@@ -141,21 +140,21 @@ export default async function TRE4Page({
         {/* Daily test list preview */}
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-slate-900">Recent Tests</h2>
-            <Link href="/tre4/daily" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">All Tests →</Link>
+            <h2 className="text-xl font-bold text-slate-900">हाल के फ्री टेस्ट</h2>
+            <Link href="/tre4/daily" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">सभी टेस्ट</Link>
           </div>
           <div className="flex flex-col gap-3">
             {recentTests.map((test) => (
               <div key={test.id} className="card-hover p-4 flex items-center gap-4">
                 <div className="text-xs text-slate-400 shrink-0 w-20">
-                  {new Date(test.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                  {new Date(test.date).toLocaleDateString('hi-IN', { day: 'numeric', month: 'short' })}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-slate-800 truncate">{test.title}</div>
-                  <div className="text-xs text-slate-500">{test.totalQuestions}Q • {test.durationMinutes}min</div>
+                  <div className="font-semibold text-slate-800 truncate">{test.titleHi || test.title}</div>
+                  <div className="text-xs text-slate-500">{test.totalQuestions} प्रश्न · {test.durationMinutes} मिनट</div>
                 </div>
                 <Link href={`/tre4/${test.slug}/instructions`} className="btn-secondary text-xs py-1.5 px-3 whitespace-nowrap">
-                  Start
+                  शुरू करें
                 </Link>
               </div>
             ))}
@@ -164,15 +163,15 @@ export default async function TRE4Page({
 
         {/* Features */}
         <section>
-          <h2 className="text-xl font-bold text-slate-900 mb-4">Why Practice Here?</h2>
+          <h2 className="text-xl font-bold text-slate-900 mb-4">यहाँ प्रैक्टिस क्यों करें?</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { icon: '🌐', title: 'Hindi + English', desc: 'Switch language anytime without resetting your session.' },
-              { icon: '⏱', title: 'Real Exam Timer', desc: 'Timer persists through refresh — just like the real CBT.' },
-              { icon: '📊', title: 'Detailed Results', desc: 'Score, accuracy, topic breakdown and category analysis.' },
-              { icon: '🔄', title: 'Wrong Answer Revision', desc: 'Review mistakes with explanations. Save for later practice.' },
-              { icon: '🗂', title: 'Topic Analysis', desc: 'See which areas need improvement after every test.' },
-              { icon: '📱', title: 'Mobile Friendly', desc: 'Full exam experience on any screen size.' },
+              { icon: '🌐', title: 'हिंदी + English', desc: 'टेस्ट के दौरान भाषा बदल सकते हो, जवाब और टाइमर नहीं रुकते।' },
+              { icon: '⏱', title: 'असली परीक्षा टाइमर', desc: 'पेज रिफ्रेश होने पर भी टाइमर चलता रहता है।' },
+              { icon: '📊', title: 'पूरा रिजल्ट', desc: 'स्कोर, सटीकता और टॉपिक के हिसाब से विश्लेषण।' },
+              { icon: '🔄', title: 'गलत जवाब रिवीजन', desc: 'गलतियों को व्याख्या के साथ दोबारा देख सकते हो।' },
+              { icon: '🗂', title: 'टॉपिक विश्लेषण', desc: 'हर टेस्ट के बाद पता चलता है कि किस विषय पर और मेहनत चाहिए।' },
+              { icon: '📱', title: 'मोबाइल पर आसान', desc: 'किसी भी स्क्रीन पर पूरा टेस्ट दे सकते हो।' },
             ].map((f) => (
               <div key={f.title} className="card p-5">
                 <div className="text-2xl mb-2">{f.icon}</div>
@@ -189,11 +188,11 @@ export default async function TRE4Page({
         {/* My Performance CTA */}
         <section>
           <div className="card p-6 bg-gradient-to-r from-brand-50 to-purple-50 border-brand-100">
-            <h2 className="text-lg font-bold text-slate-900">My Performance</h2>
-            <p className="text-sm text-slate-500 mt-1">Track your progress, review attempts and manage your revision list.</p>
+            <h2 className="text-lg font-bold text-slate-900">मेरा प्रदर्शन</h2>
+            <p className="text-sm text-slate-500 mt-1">अपने अटेम्प्ट देखें और रिवीजन लिस्ट संभालें।</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link href="/tre4/history" className="btn-secondary text-sm">Attempt History</Link>
-              <Link href="/tre4/revision" className="btn-secondary text-sm">Revision List</Link>
+              <Link href="/tre4/history" className="btn-secondary text-sm">अटेम्प्ट हिस्ट्री</Link>
+              <Link href="/tre4/revision" className="btn-secondary text-sm">रिवीजन लिस्ट</Link>
             </div>
           </div>
         </section>

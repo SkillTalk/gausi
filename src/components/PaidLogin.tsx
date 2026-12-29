@@ -17,7 +17,7 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
   const requestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidEmail(normalized)) {
-      setError('Please enter a valid email address.');
+      setError('सही ईमेल पता लिखें।');
       return;
     }
     setLoading(true);
@@ -30,12 +30,12 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? 'Could not send the login code.');
+        setError(data.error ?? 'लॉगिन कोड नहीं भेजा जा सका।');
         return;
       }
       setStep('code');
     } catch {
-      setError('Network error. Please try again.');
+      setError('नेटवर्क समस्या है। फिर कोशिश करें।');
     } finally {
       setLoading(false);
     }
@@ -44,7 +44,7 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
   const verify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(code.trim())) {
-      setError('Enter the 6-digit code from your email.');
+      setError('ईमेल में आया 6 अंकों का कोड लिखें।');
       return;
     }
     setLoading(true);
@@ -57,12 +57,12 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; email?: string };
       if (!res.ok) {
-        setError(data.error ?? 'Invalid email or code.');
+        setError(data.error ?? 'ईमेल या कोड सही नहीं है।');
         return;
       }
       onSuccess(data.email ?? normalized);
     } catch {
-      setError('Network error. Please try again.');
+      setError('नेटवर्क समस्या है। फिर कोशिश करें।');
     } finally {
       setLoading(false);
     }
@@ -70,13 +70,13 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
 
   return (
     <div className="card p-6 max-w-md mx-auto">
-      <h2 className="text-xl font-extrabold text-slate-900 mb-1">Sign in to buy this test</h2>
+      <h2 className="text-xl font-extrabold text-slate-900 mb-1">पेपर खरीदने के लिए साइन इन करें</h2>
       <p className="text-sm text-slate-600 mb-5">
-        Paid tests need a verified email so the purchase stays with you.
+        पेड पेपर के लिए ईमेल वेरिफाई करना जरूरी है, ताकि खरीद आपके खाते में रहे।
       </p>
       {step === 'email' ? (
         <form onSubmit={requestCode}>
-          <label htmlFor={emailId} className="block text-sm font-semibold text-slate-700 mb-1.5">Email address</label>
+          <label htmlFor={emailId} className="block text-sm font-semibold text-slate-700 mb-1.5">ईमेल पता</label>
           <input
             id={emailId}
             type="email"
@@ -87,12 +87,12 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
           />
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full mt-4 py-3">
-            {loading ? 'Sending code…' : 'Send code →'}
+            {loading ? 'कोड भेजा जा रहा है…' : 'कोड भेजें'}
           </button>
         </form>
       ) : (
         <form onSubmit={verify}>
-          <label htmlFor={codeId} className="block text-sm font-semibold text-slate-700 mb-1.5">Login code</label>
+          <label htmlFor={codeId} className="block text-sm font-semibold text-slate-700 mb-1.5">लॉगिन कोड</label>
           <input
             id={codeId}
             inputMode="numeric"
@@ -103,7 +103,7 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
           />
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full mt-4 py-3">
-            {loading ? 'Checking…' : 'Verify and continue →'}
+            {loading ? 'जाँच हो रही है…' : 'वेरिफाई करके आगे बढ़ें'}
           </button>
         </form>
       )}

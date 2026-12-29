@@ -21,7 +21,12 @@ function createClient(): PrismaClient {
       'Add it to .env.local for local development or to your Vercel project settings.'
     );
   }
-  const pool = new Pool({ connectionString });
+  const pool = new Pool({
+    connectionString,
+    max: 5,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 8_000,
+  });
   const adapter = new PrismaPg(pool);
   return new PrismaClient({
     adapter,

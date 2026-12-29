@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PageLoading } from '@/components/PageLoading';
 
 type Feedback = { questionId: string; marksAwarded: number; maxMarks: number; feedback: string };
 
@@ -48,7 +49,7 @@ export default function PaidSubmissionPage({ params }: { params: { submissionId:
   }, [params.submissionId]);
 
   if (error) return <div className="container py-14">{error}</div>;
-  if (!data) return <div className="container py-14 text-slate-400">Loading…</div>;
+  if (!data) return <PageLoading label="रिजल्ट खुल रहा है…" />;
 
   const feedbackById = new Map((data.aiFeedback ?? []).map((f) => [f.questionId, f]));
 

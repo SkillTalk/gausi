@@ -33,16 +33,16 @@ export function Footer() {
               {siteConfig.tagline}
             </p>
             <p className="max-w-xs leading-relaxed text-slate-500 text-sm">
-              Free daily practice tests for BPSC TRE 4 and government exams. Available in Hindi & English.
+              BPSC TRE 4 के फ्री प्रैक्टिस टेस्ट और पूरे पेपर। हिंदी और English दोनों में।
             </p>
             <p className="mt-3">
-              Email:{' '}
+              ईमेल:{' '}
               <a href={`mailto:${siteConfig.contact.email}`} className="underline hover:text-slate-900">
                 {siteConfig.contact.email}
               </a>
             </p>
             <p className="mt-1">
-              Phone:{' '}
+              फ़ोन:{' '}
               <a href={`tel:+91${siteConfig.contact.phone}`} className="underline hover:text-slate-900">
                 {siteConfig.contact.phone}
               </a>
@@ -50,32 +50,32 @@ export function Footer() {
           </div>
 
           <div>
-            <div className="font-semibold text-slate-700 mb-3">Exams</div>
+            <div className="font-semibold text-slate-700 mb-3">परीक्षा</div>
             <ul className="space-y-2">
               <li><Link href="/tre4" className="hover:text-slate-900 transition-colors">BPSC TRE 4</Link></li>
-              <li><Link href="/tre4/daily" className="hover:text-slate-900 transition-colors">Daily Tests</Link></li>
-              <li><Link href="/tre4/topics" className="hover:text-slate-900 transition-colors">Topic-wise Practice</Link></li>
-              <li><Link href="/tre4/history" className="hover:text-slate-900 transition-colors">My Attempts</Link></li>
-              <li><Link href="/tre4/revision" className="hover:text-slate-900 transition-colors">Revision List</Link></li>
-              <li><Link href="/paid" className="hover:text-slate-900 transition-colors">Paid Tests</Link></li>
+              <li><Link href="/tre4/daily" className="hover:text-slate-900 transition-colors">फ्री टेस्ट</Link></li>
+              <li><Link href="/tre4/topics" className="hover:text-slate-900 transition-colors">टॉपिक प्रैक्टिस</Link></li>
+              <li><Link href="/tre4/history" className="hover:text-slate-900 transition-colors">मेरे अटेम्प्ट</Link></li>
+              <li><Link href="/tre4/revision" className="hover:text-slate-900 transition-colors">रिवीजन लिस्ट</Link></li>
+              <li><Link href="/paid" className="hover:text-slate-900 transition-colors">पेड पेपर</Link></li>
             </ul>
           </div>
 
           <div>
-            <div className="font-semibold text-slate-700 mb-3">Legal</div>
+            <div className="font-semibold text-slate-700 mb-3">जानकारी</div>
             <ul className="space-y-2">
-              <li><Link href="/about" className="hover:text-slate-900 transition-colors">About Us</Link></li>
-              <li><Link href="/contact" className="hover:text-slate-900 transition-colors">Contact Us</Link></li>
-              <li><Link href="/privacy" className="hover:text-slate-900 transition-colors">Privacy Policy</Link></li>
-              <li><Link href="/terms" className="hover:text-slate-900 transition-colors">Terms of Use</Link></li>
-              <li><Link href="/refund" className="hover:text-slate-900 transition-colors">Refund Policy</Link></li>
+              <li><Link href="/about" className="hover:text-slate-900 transition-colors">हमारे बारे में</Link></li>
+              <li><Link href="/contact" className="hover:text-slate-900 transition-colors">संपर्क</Link></li>
+              <li><Link href="/privacy" className="hover:text-slate-900 transition-colors">प्राइवेसी पॉलिसी</Link></li>
+              <li><Link href="/terms" className="hover:text-slate-900 transition-colors">नियम</Link></li>
+              <li><Link href="/refund" className="hover:text-slate-900 transition-colors">रिफंड पॉलिसी</Link></li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-          <p>&copy; {new Date().getFullYear()} {siteConfig.name}. All rights reserved.</p>
-          <p>Practice questions are for educational purposes only.</p>
+        <div className="mt-8 pt-6 border-t border-slate-300/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+          <p>&copy; {new Date().getFullYear()} {siteConfig.name}. सर्वाधिकार सुरक्षित।</p>
+          <p>प्रश्न केवल अभ्यास के लिए हैं।</p>
         </div>
       </div>
     </footer>

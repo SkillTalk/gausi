@@ -173,6 +173,72 @@ html[data-theme='dark'] .cinematic-stage .btn-secondary {
   color: #f8fafc;
 }
 
+/* Result review cards keep light pastel fills, while dark mode remaps
+   slate text to near-white. Darken those surfaces and lighten status text
+   so questions, answers, and explanations stay readable. */
+html[data-theme='dark'] .cinematic-stage .bg-red-50,
+html[data-theme='dark'] .cinematic-stage .bg-red-100 {
+  background-color: rgba(127, 29, 29, 0.48) !important;
+  border-color: rgba(252, 165, 165, 0.32) !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .bg-amber-50,
+html[data-theme='dark'] .cinematic-stage .bg-amber-100 {
+  background-color: rgba(120, 53, 15, 0.48) !important;
+  border-color: rgba(252, 211, 77, 0.32) !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .bg-green-50,
+html[data-theme='dark'] .cinematic-stage .bg-green-100 {
+  background-color: rgba(6, 78, 59, 0.48) !important;
+  border-color: rgba(110, 231, 183, 0.32) !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .bg-blue-50,
+html[data-theme='dark'] .cinematic-stage .bg-indigo-50 {
+  background-color: rgba(30, 58, 138, 0.42) !important;
+  border-color: rgba(147, 197, 253, 0.28) !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .bg-slate-100,
+html[data-theme='dark'] .cinematic-stage .bg-white\/70,
+html[data-theme='dark'] .cinematic-stage .bg-white\/60 {
+  background-color: rgba(8, 17, 31, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .text-red-600,
+html[data-theme='dark'] .cinematic-stage .text-red-700,
+html[data-theme='dark'] .cinematic-stage .text-red-800 {
+  color: #fecaca !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .text-amber-700,
+html[data-theme='dark'] .cinematic-stage .text-amber-800 {
+  color: #fde68a !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .text-green-700,
+html[data-theme='dark'] .cinematic-stage .text-green-800 {
+  color: #bbf7d0 !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .text-blue-800,
+html[data-theme='dark'] .cinematic-stage .text-indigo-800,
+html[data-theme='dark'] .cinematic-stage .text-indigo-900 {
+  color: #dbeafe !important;
+}
+
+html[data-theme='dark'] .cinematic-stage .border-red-200,
+html[data-theme='dark'] .cinematic-stage .border-amber-200,
+html[data-theme='dark'] .cinematic-stage .border-green-200,
+html[data-theme='dark'] .cinematic-stage .border-green-100,
+html[data-theme='dark'] .cinematic-stage .border-indigo-100,
+html[data-theme='dark'] .cinematic-stage .border-slate-100,
+html[data-theme='dark'] .cinematic-stage .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
 html[data-theme='dark'] .cinematic-footer {
   background: rgba(8, 17, 31, 0.88);
 }

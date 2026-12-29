@@ -9,6 +9,7 @@ import {
   type HomeFreeTest,
   type HomePaidPaper,
 } from '@/components/home/HomeClient';
+import { CandidateReach, candidateReachJsonLd } from '@/components/tre4/CandidateReach';
 
 export const revalidate = 60;
 
@@ -94,6 +95,11 @@ export default async function HomePage() {
   const latestTest = allFree[0] ?? null;
 
   return (
+    <>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(candidateReachJsonLd()) }}
+    />
     <HomeClient
       latestTest={latestTest}
       recentTests={allFree.slice(1, 6)}
@@ -130,5 +136,7 @@ export default async function HomePage() {
           testCount: freeSubjectCounts.get(subject.category) ?? 0,
         }))}
     />
+    <CandidateReach />
+    </>
   );
 }

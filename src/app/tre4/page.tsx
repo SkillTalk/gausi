@@ -8,6 +8,7 @@ import { paperSeriesNumber } from '@/lib/paid/paper-series';
 import { RecentAttempts } from '@/components/RecentAttempts';
 import { Tre4ClassLanding } from '@/components/tre4/Tre4ClassLanding';
 import { Tre4ClassLandingClient } from '@/components/tre4/Tre4ClassLandingClient';
+import { CandidateReach, candidateReachJsonLd } from '@/components/tre4/CandidateReach';
 
 // ISR: revalidate every 60 s. Data-level cache in getPublishedDbTests
 // is also tagged 'published-tests' and invalidated immediately on publish/archive.
@@ -59,6 +60,10 @@ export default async function TRE4Page() {
 
   return (
     <div className="min-h-screen bg-exam-bg">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(candidateReachJsonLd()) }}
+      />
       <Suspense fallback={<Tre4ClassLanding papers={landingPapers} />}>
         <Tre4ClassLandingClient papers={landingPapers} />
       </Suspense>
@@ -196,6 +201,7 @@ export default async function TRE4Page() {
           </div>
         </section>
       </div>
+      <CandidateReach />
     </div>
   );
 }

@@ -40,7 +40,8 @@ npm start
 ## Environment
 
 ```
-DATABASE_URL=postgresql://...
+DATABASE_URL=postgresql://...          # pooled Neon URL for the app
+DATABASE_URL_UNPOOLED=postgresql://... # optional direct Neon URL for Prisma migrations
 ADMIN_PASSWORD=...
 ADMIN_SESSION_SECRET=...
 STUDENT_SESSION_SECRET=...   # optional; falls back to ADMIN_SESSION_SECRET
@@ -81,4 +82,4 @@ NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
 1. Push this repo to GitHub
 2. Import in Vercel
 3. Set the environment variables above
-4. Deploy — the production build runs `prisma migrate deploy`
+4. Deploy — the production build runs `prisma migrate deploy` on the direct Neon connection

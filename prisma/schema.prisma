@@ -1,5 +1,5 @@
 // Prisma schema — gausidigital.com exam portal
-// Connection URL is configured in prisma.config.ts (reads DATABASE_URL from env)
+// Connection URL is configured in prisma.config.ts (migrations use the unpooled Neon URL)
 // At runtime, the PrismaClient uses the pg adapter (see src/lib/db.ts)
 
 generator client {

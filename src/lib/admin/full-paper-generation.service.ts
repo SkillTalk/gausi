@@ -295,17 +295,45 @@ function parseAcceptedQuestions(raw: string | null | undefined, expectedCount: n
   }
 }
 
+const SERIES_NUMBERING_STATUSES = ['GENERATED', 'VALIDATING', 'VALIDATION_FAILED', 'READY', 'SCHEDULED', 'PUBLISHED'] as const;
+
+function seriesNumberFromTopic(topic: string): number {
+  const match = topic.match(/Paper\s+(\d+)/i);
+  const value = match ? Number(match[1]) : NaN;
+  return Number.isInteger(value) && value > 0 ? value : 1;
+}
+
+async function nextSeriesPaperNumber(paperLevel: PaperLevel, category: string): Promise<number> {
+  const existing = await db.generatedTest.count({
+    where: {
+      paperFormat: 'FULL_PAPER',
+      paperLevel,
+      category,
+      status: { in: [...SERIES_NUMBERING_STATUSES] },
+    },
+  });
+  return existing + 1;
+}
+
+function seriesTopic(input: FullPaperInput, seriesNumber: number): string {
+  const level = PAPER_LEVEL_LABELS[input.paperLevel].en;
+  const subject = input.paperLevel === 'CLASS_1_5' ? '' : ` ${input.subjectLabel}`;
+  return `${level}${subject} — ${input.language} — Paper ${seriesNumber}`;
+}
+
 function paperTitles(input: FullPaperInput): { titleHi: string; titleEn: string } {
   const level = PAPER_LEVEL_LABELS[input.paperLevel];
+  const seriesNumber = seriesNumberFromTopic(input.topic);
+  const subjectHi = tre4SubjectsByCategory[input.category]?.labelHi ?? input.subjectLabel;
   if (input.paperLevel === 'CLASS_1_5') {
     return {
-      titleHi: `${level.hi} पूर्ण प्रश्नपत्र — भाषा + सामान्य अध्ययन`,
-      titleEn: `${level.en} Full Paper — Language + General Studies`,
+      titleHi: `${level.hi} पूर्ण पेपर ${seriesNumber} — भाषा + सामान्य अध्ययन`,
+      titleEn: `${level.en} Full Paper ${seriesNumber} — Language + General Studies`,
     };
   }
   return {
-    titleHi: `${level.hi} ${input.subjectLabel} पूर्ण प्रश्नपत्र`,
-    titleEn: `${level.en} ${input.subjectLabel} Full Paper`,
+    titleHi: `${level.hi} ${subjectHi} पेपर ${seriesNumber}`,
+    titleEn: `${level.en} ${input.subjectLabel} Paper ${seriesNumber}`,
   };
 }
 
@@ -898,6 +926,9 @@ export async function generateFullPaper(
 
   } else {
     const category = paperCategory(input.paperLevel, input.category);
+    const seriesNumber = await nextSeriesPaperNumber(input.paperLevel, category);
+    input = { ...input, category, topic: seriesTopic(input, seriesNumber) };
+    workingInput = input;
     const titles = paperTitles(input);
     slug = generateTestSlug(category, input.topic);
     const batchesForScope = buildFullPaperBatches(input.paperLevel, input.language, input.subjectLabel);

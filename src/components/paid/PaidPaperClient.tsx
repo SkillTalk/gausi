@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { PaidLogin } from '@/components/PaidLogin';
-import { PAPER_LEVELS, paidSeriesHref, type PaperLevel } from '@/content/exams/tre4/paper';
+import { PAPER_LEVEL_LABELS, PAPER_LEVELS, paidSeriesHref, type PaperLevel } from '@/content/exams/tre4/paper';
 import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
-import { difficultyLabelHi, languageLabelHi } from '@/lib/paid/paper-series';
+import { difficultyLabelHi, languageLabelHi, seriesPaperName } from '@/lib/paid/paper-series';
 
 function seriesBackHref(test: { subject: string; paperLevel: string | null }): Route {
   const subject = tre4SubjectsByCategory[test.subject];
@@ -88,6 +88,20 @@ export function PaidPaperClient({
     void load();
   }, [load]);
 
+  const level = paper.paperLevel && (PAPER_LEVELS as readonly string[]).includes(paper.paperLevel)
+    ? PAPER_LEVEL_LABELS[paper.paperLevel as PaperLevel]
+    : null;
+  const subjectInfo = tre4SubjectsByCategory[paper.subject];
+  const displayName = paper.seriesNumber
+    ? seriesPaperName({
+        seriesNumber: paper.seriesNumber,
+        levelEn: level?.en,
+        levelHi: level?.hi,
+        subjectEn: subjectInfo?.label ?? paper.subject,
+        subjectHi: subjectInfo?.labelHi ?? paper.subject,
+      })
+    : { en: paper.titleEn, hi: paper.titleHi || paper.titleEn };
+
   const buy = async () => {
     setPaying(true);
     setError('');
@@ -129,11 +143,14 @@ export function PaidPaperClient({
       <Link href={seriesBackHref(paper)} className="text-sm text-slate-600">
         ← टेस्ट सीरीज
       </Link>
-      <p className="text-xs font-semibold text-brand-700 mt-4">{paper.subject}</p>
-      <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
-        {paper.seriesNumber ? `पेपर ${paper.seriesNumber}` : paper.titleHi || paper.titleEn}
-      </h1>
-      <p className="text-sm text-slate-600 mt-1">{paper.titleHi || paper.titleEn}</p>
+      <p className="text-xs font-semibold text-brand-700 mt-4">
+        {paper.paperLevel && (PAPER_LEVELS as readonly string[]).includes(paper.paperLevel)
+          ? `${PAPER_LEVEL_LABELS[paper.paperLevel as PaperLevel].en} · `
+          : ''}
+        {paper.subject}
+      </p>
+      <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{displayName.en}</h1>
+      <p className="text-sm text-slate-600 mt-1">{displayName.hi}</p>
       <p className="text-sm text-slate-600 mt-3">
         {difficultyLabelHi(paper.difficulty)}
         {languageLabelHi(paper.paperLanguage) ? ` · ${languageLabelHi(paper.paperLanguage)}` : ''}

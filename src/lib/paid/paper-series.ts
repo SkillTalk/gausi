@@ -1,6 +1,6 @@
 /**
  * Paper-series helpers for public paid listings.
- * A series number comes from the generated topic, e.g. "Paper 5".
+ * Display numbers are sequential inside one class and subject series.
  */
 
 export function paperSeriesNumber(topic: string | null | undefined): number | null {
@@ -10,29 +10,75 @@ export function paperSeriesNumber(topic: string | null | undefined): number | nu
   return Number.isInteger(value) && value > 0 ? value : null;
 }
 
-export function sortPaperSeries<T extends { topic?: string | null; publishedAt?: string | null }>(
+export function sortPaperSeries<T extends { topic?: string | null; publishedAt?: string | null; slug?: string }>(
   papers: T[],
 ): Array<T & { seriesNumber: number }> {
-  const numbered: Array<T & { seriesNumber: number }> = [];
-  const unnumbered: T[] = [];
+  return [...papers]
+    .sort((a, b) => {
+      const byDate = (a.publishedAt ?? '').localeCompare(b.publishedAt ?? '');
+      if (byDate !== 0) return byDate;
+      return (a.slug ?? '').localeCompare(b.slug ?? '');
+    })
+    .map((paper, index) => ({ ...paper, seriesNumber: index + 1 }));
+}
 
+export function seriesNumberForSlug<T extends { slug: string; topic?: string | null; publishedAt?: string | null }>(
+  papers: T[],
+  slug: string,
+): number | null {
+  return sortPaperSeries(papers).find((paper) => paper.slug === slug)?.seriesNumber ?? null;
+}
+
+/** Number papers inside each class level, so Class 11–12 History starts at Paper 1. */
+export function withSeriesNumbersByLevel<T extends {
+  slug: string;
+  paperLevel?: string | null;
+  topic?: string | null;
+  publishedAt?: string | null;
+}>(papers: T[]): Array<T & { seriesNumber: number }> {
+  const groups = new Map<string, T[]>();
   for (const paper of papers) {
-    const seriesNumber = paperSeriesNumber(paper.topic);
-    if (seriesNumber == null) unnumbered.push(paper);
-    else numbered.push({ ...paper, seriesNumber });
+    const key = paper.paperLevel ?? '';
+    const group = groups.get(key) ?? [];
+    group.push(paper);
+    groups.set(key, group);
   }
 
-  const nextNumber = numbered.reduce((max, paper) => Math.max(max, paper.seriesNumber), 0);
-  unnumbered
-    .sort((a, b) => (a.publishedAt ?? '').localeCompare(b.publishedAt ?? ''))
-    .forEach((paper, index) => {
-      numbered.push({ ...paper, seriesNumber: nextNumber + index + 1 });
-    });
+  const numbers = new Map<string, number>();
+  for (const group of groups.values()) {
+    for (const paper of sortPaperSeries(group)) {
+      numbers.set(paper.slug, paper.seriesNumber);
+    }
+  }
 
-  return numbered.sort((a, b) => {
-    if (a.seriesNumber !== b.seriesNumber) return a.seriesNumber - b.seriesNumber;
-    return (a.publishedAt ?? '').localeCompare(b.publishedAt ?? '');
-  });
+  return papers.map((paper) => ({
+    ...paper,
+    seriesNumber: numbers.get(paper.slug) ?? 1,
+  }));
+}
+
+export function seriesPaperName(opts: {
+  seriesNumber: number;
+  levelEn?: string | null;
+  levelHi?: string | null;
+  subjectEn?: string | null;
+  subjectHi?: string | null;
+}): { en: string; hi: string } {
+  const subjectEn = opts.subjectEn?.trim() || '';
+  const subjectHi = opts.subjectHi?.trim() || subjectEn;
+  const levelEn = opts.levelEn?.trim();
+  const levelHi = opts.levelHi?.trim();
+  const class15 = !subjectEn || subjectEn === 'Class 1–5' || subjectEn === 'General Studies';
+  if (class15 && levelEn) {
+    return {
+      en: `${levelEn} Full Paper ${opts.seriesNumber}`,
+      hi: `${levelHi || levelEn} पूर्ण पेपर ${opts.seriesNumber}`,
+    };
+  }
+  return {
+    en: `${levelEn ? `${levelEn} ` : ''}${subjectEn || 'TRE 4'} Paper ${opts.seriesNumber}`,
+    hi: `${levelHi ? `${levelHi} ` : ''}${subjectHi || subjectEn || 'TRE 4'} पेपर ${opts.seriesNumber}`,
+  };
 }
 
 export function languageLabelHi(language: string | null | undefined): string | null {

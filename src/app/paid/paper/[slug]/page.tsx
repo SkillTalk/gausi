@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getPublishedGeneratedAccessMeta } from '@/lib/paid/generated-access';
-import { paperSeriesNumber } from '@/lib/paid/paper-series';
+import { seriesNumberForSlug } from '@/lib/paid/paper-series';
+import { getPublishedPaidPapers } from '@/lib/test-provider';
 import { PaidPaperClient } from '@/components/paid/PaidPaperClient';
 
 export const revalidate = 60;
@@ -14,6 +15,17 @@ export default async function PaidPaperDetailPage({ params }: { params: { slug: 
   }
   if (!test || !test.isPaid) notFound();
 
+  let seriesNumber: number | null = null;
+  try {
+    const siblings = await getPublishedPaidPapers({ exam: 'BPSC TRE 4', category: test.category });
+    seriesNumber = seriesNumberForSlug(
+      siblings.filter((paper) => paper.paperLevel === test.paperLevel),
+      test.slug,
+    );
+  } catch {
+    seriesNumber = null;
+  }
+
   return (
     <PaidPaperClient
       slug={params.slug}
@@ -22,7 +34,7 @@ export default async function PaidPaperDetailPage({ params }: { params: { slug: 
         subject: test.category,
         titleEn: test.titleEn,
         titleHi: test.titleHi,
-        seriesNumber: paperSeriesNumber(test.topic),
+        seriesNumber,
         difficulty: test.difficulty,
         paperLanguage: test.paperLanguage,
         paperLevel: test.paperLevel,

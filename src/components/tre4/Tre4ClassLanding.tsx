@@ -70,19 +70,22 @@ export function Tre4ClassLanding({
       <div className="container space-y-5 py-8 sm:py-10">
         <div className="rounded-3xl bg-slate-900 px-5 py-6 text-white sm:px-7">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
-            बिहार · BPSC TRE 4
+            Bihar · BPSC TRE 4
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-            BPSC TRE 4 मॉक टेस्ट
+            BPSC TRE 4 Mock Test
           </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
+            Class-wise full papers for Class 1–5, 6–8, 9–10 and 11–12. {FULL_PAPER_QUESTIONS} questions, {FULL_PAPER_MARKS} marks, {FULL_PAPER_MINUTES} minutes.
+          </p>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
             अपना वर्ग चुनें। हर पूरा पेपर {FULL_PAPER_QUESTIONS} प्रश्न, {FULL_PAPER_MARKS} अंक और {FULL_PAPER_MINUTES} मिनट का है।
           </p>
         </div>
 
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">अपना वर्ग चुनें</h2>
-          <p className="mt-1 text-sm text-slate-600">वर्ग चुनते ही उस वर्ग के पेपर खुलेंगे।</p>
+          <h2 className="text-lg font-semibold tracking-tight">Choose your class · अपना वर्ग चुनें</h2>
+          <p className="mt-1 text-sm text-slate-600">Select a class to open its papers. वर्ग चुनते ही उस वर्ग के पेपर खुलेंगे।</p>
           <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {PAPER_LEVELS.map((level) => {
               const count = counts.get(level) ?? 0;
@@ -103,7 +106,7 @@ export function Tre4ClassLanding({
                     {PAPER_LEVEL_LABELS[level].en}
                   </p>
                   <p className={`mt-4 text-xs font-medium ${selected ? 'text-amber-200' : 'text-slate-600'}`}>
-                    {count > 0 ? `${count} पेपर उपलब्ध` : 'पेपर जल्द आएगा'}
+                    {count > 0 ? `${count} ${count === 1 ? 'paper' : 'papers'} · पेपर उपलब्ध` : 'Coming soon · जल्द आएगा'}
                   </p>
                 </Link>
               );
@@ -122,7 +125,7 @@ export function Tre4ClassLanding({
                   className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-slate-200"
                 >
                   <div>
-                    <p className="font-semibold">पेपर {paper.seriesNumber}</p>
+                    <p className="font-semibold">Paper {paper.seriesNumber} · पेपर {paper.seriesNumber}</p>
                     <p className="mt-1 text-sm text-slate-600">भाषा + सामान्य अध्ययन · 150 प्रश्न · 150 मिनट</p>
                   </div>
                   <span className="text-sm font-semibold">खोलें</span>
@@ -150,8 +153,9 @@ export function Tre4ClassLanding({
                     href={paidSeriesHref(selectedLevel, subject.slug) as Route}
                     className="rounded-2xl bg-slate-900 p-4 text-white"
                   >
-                    <p className="font-semibold">{subject.labelHi}</p>
-                    <p className="mt-1 text-xs text-white/70">{subject.papers.length} पेपर · सीरीज खोलें</p>
+                    <p className="font-semibold">{subject.label}</p>
+                    <p className="mt-1 text-xs text-white/70">{subject.labelHi}</p>
+                    <p className="mt-1 text-xs text-white/70">{subject.papers.length} {subject.papers.length === 1 ? 'paper' : 'papers'} · Open series</p>
                   </Link>
                 ))}
               </div>

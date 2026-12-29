@@ -240,18 +240,21 @@ export function HomeClient({
     <div className="bg-[#F4F6FB] pb-10 text-slate-900">
       <div className="container space-y-5 py-5 sm:py-7">
         <section className="rounded-3xl bg-slate-900 px-5 py-6 text-white sm:px-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">बिहार · BPSC TRE 4</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">Bihar · BPSC TRE 4</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-            BPSC TRE 4 मॉक टेस्ट
+            BPSC TRE 4 Mock Test
           </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
+            Class 1–5, 6–8, 9–10 and 11–12 full papers: {FULL_PAPER_QUESTIONS} questions, {FULL_PAPER_MARKS} marks, {FULL_PAPER_MINUTES} minutes.
+          </p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
-            अपना वर्ग चुनें। हर पूरा पेपर {FULL_PAPER_QUESTIONS} प्रश्न, {FULL_PAPER_MARKS} अंक और {FULL_PAPER_MINUTES} मिनट का है। फ्री प्रैक्टिस भी यहीं से शुरू कर सकते हो।
+            अपना वर्ग चुनें। पूरा पेपर {FULL_PAPER_QUESTIONS} प्रश्न, {FULL_PAPER_MARKS} अंक और {FULL_PAPER_MINUTES} मिनट का है। फ्री प्रैक्टिस भी यहीं से शुरू कर सकते हो।
           </p>
           <div className="mt-5 grid grid-cols-3 gap-2 text-center sm:max-w-md">
             {[
-              [String(FULL_PAPER_QUESTIONS), 'प्रश्न'],
-              [String(FULL_PAPER_MINUTES), 'मिनट'],
-              [String(FULL_PAPER_MARKS), 'अंक'],
+              [String(FULL_PAPER_QUESTIONS), 'Questions · प्रश्न'],
+              [String(FULL_PAPER_MINUTES), 'Minutes · मिनट'],
+              [String(FULL_PAPER_MARKS), 'Marks · अंक'],
             ].map(([value, label]) => (
               <div key={label} className="rounded-2xl bg-white/10 px-2 py-3">
                 <p className="text-xl font-semibold">{value}</p>
@@ -264,13 +267,13 @@ export function HomeClient({
               href="#choose-class"
               className="inline-flex h-12 items-center justify-center rounded-2xl bg-white px-5 text-sm font-semibold text-slate-900"
             >
-              अपना वर्ग चुनें
+              Choose class · वर्ग चुनें
             </a>
             <a
               href="#free-practice"
               className="inline-flex h-12 items-center justify-center rounded-2xl bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-white/20"
             >
-              फ्री प्रैक्टिस देखें
+              Free practice · फ्री प्रैक्टिस
             </a>
           </div>
         </section>
@@ -278,8 +281,8 @@ export function HomeClient({
         <section id="choose-class">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">अपना वर्ग चुनें</h2>
-              <p className="mt-1 text-sm text-slate-600">पेपर वर्ग के हिसाब से हैं।</p>
+              <h2 className="text-lg font-semibold tracking-tight">Choose your class · अपना वर्ग चुनें</h2>
+              <p className="mt-1 text-sm text-slate-600">Papers are class-wise. पेपर वर्ग के हिसाब से हैं।</p>
             </div>
           </div>
 
@@ -304,7 +307,7 @@ export function HomeClient({
                     {PAPER_LEVEL_LABELS[item].en}
                   </p>
                   <p className={`mt-4 text-xs font-medium ${selected ? 'text-amber-200' : 'text-slate-600'}`}>
-                    {count > 0 ? `${count} पेपर उपलब्ध` : 'पेपर जल्द आएगा'}
+                    {count > 0 ? `${count} ${count === 1 ? 'paper' : 'papers'} · पेपर उपलब्ध` : 'Coming soon · जल्द आएगा'}
                   </p>
                 </button>
               );
@@ -316,18 +319,18 @@ export function HomeClient({
           <section className="space-y-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">{selectedClassLabel}</p>
-              <h2 className="mt-1 text-lg font-semibold tracking-tight">इस वर्ग के पेड पेपर</h2>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight">Paid papers for this class · इस वर्ग के पेड पेपर</h2>
             </div>
 
             {classFullPapers.length > 0
               ? classFullPapers.map((paper) => (
                   <article key={paper.slug} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">पूरा पेपर</p>
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">Full paper · पूरा पेपर</p>
                       <p className="text-sm font-semibold">{rupees(paper.pricePaise)}</p>
                     </div>
                     <h3 className="mt-3 text-xl font-semibold leading-snug tracking-tight">
-                      पेपर {paper.seriesNumber}
+                      Paper {paper.seriesNumber} · पेपर {paper.seriesNumber}
                     </h3>
                     <p className="mt-1 text-sm text-slate-600">{paper.titleHi || paper.title}</p>
                     <p className="mt-3 text-sm text-slate-600">
@@ -340,7 +343,7 @@ export function HomeClient({
                       href={`/paid/paper/${paper.slug}`}
                       className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-slate-900 text-base font-semibold text-white hover:bg-black"
                     >
-                      पेपर खोलें · {rupees(paper.pricePaise)}
+                      Open paper · पेपर खोलें · {rupees(paper.pricePaise)}
                     </Link>
                   </article>
                 ))
@@ -361,7 +364,7 @@ export function HomeClient({
 
             {level !== 'CLASS_1_5' && classSubjectGroups.length + leftoverSubjectPapers.length > 0 && (
               <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <h3 className="text-base font-semibold tracking-tight">विषयवार पूरे पेपर</h3>
+                <h3 className="text-base font-semibold tracking-tight">Subject papers · विषयवार पूरे पेपर</h3>
                 <p className="mt-1 text-sm text-slate-600">
                   {selectedClassLabel} के अंदर विषय चुनें। हर विषय पेपर भी 150 प्रश्न · 150 मिनट का है।
                 </p>
@@ -373,9 +376,10 @@ export function HomeClient({
                       href={paidSeriesHref(level, subject.slug) as Route}
                       className="rounded-2xl bg-slate-900 p-4 text-white"
                     >
-                      <p className="font-semibold">{subject.labelHi}</p>
+                      <p className="font-semibold">{subject.label}</p>
+                      <p className="mt-1 text-xs text-white/70">{subject.labelHi}</p>
                       <p className="mt-1 text-xs text-white/70">
-                        {subject.papers.length} पेपर · {minPriceLabel(subject.papers)} से
+                        {subject.papers.length} {subject.papers.length === 1 ? 'paper' : 'papers'} · {minPriceLabel(subject.papers)} से
                       </p>
                     </Link>
                   ))}
@@ -387,7 +391,7 @@ export function HomeClient({
                     >
                       <p className="font-semibold">{paper.subject}</p>
                       <p className="mt-1 text-xs text-white/70">
-                        पेपर {paper.seriesNumber} · {rupees(paper.pricePaise)}
+                        Paper {paper.seriesNumber} · पेपर {paper.seriesNumber} · {rupees(paper.pricePaise)}
                       </p>
                     </Link>
                   ))}
@@ -414,12 +418,20 @@ export function HomeClient({
           </section>
         )}
 
+        <p className="text-sm text-slate-600">
+          <Link href="/tre4" className="font-medium text-brand-700">Class-wise TRE 4 mock tests</Link>
+          {' · '}
+          <Link href="/paid" className="font-medium text-brand-700">Paid full papers</Link>
+          {' · '}
+          <Link href="/tre4/daily" className="font-medium text-brand-700">Free practice tests</Link>
+        </p>
+
         <section id="free-practice" className="space-y-4 border-t border-slate-200 pt-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">सभी के लिए</p>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight">फ्री प्रैक्टिस</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Free for everyone · सभी के लिए</p>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight">Free practice · फ्री प्रैक्टिस</h2>
             <p className="mt-1 text-sm text-slate-600">
-              डेली टेस्ट, टॉपिक और पुराने फ्री पेपर यहीं हैं। वर्ग चुनने की जरूरत नहीं।
+              Daily tests, topics, and older free papers. No class selection needed. डेली टेस्ट और टॉपिक यहीं हैं।
             </p>
           </div>
 
@@ -452,26 +464,26 @@ export function HomeClient({
                 href={startHref}
                 className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-brand-600 text-base font-semibold text-white hover:bg-brand-700"
               >
-                फ्री टेस्ट शुरू करें
+                Start free test · फ्री टेस्ट शुरू करें
               </Link>
             </article>
           )}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Link href="/tre4/daily" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">डेली टेस्ट</p>
+              <p className="font-semibold">Daily tests</p>
               <p className="mt-1 text-sm text-slate-600">सभी फ्री पेपर</p>
             </Link>
             <Link href="/tre4/topics" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">टॉपिक</p>
+              <p className="font-semibold">Topics</p>
               <p className="mt-1 text-sm text-slate-600">कमजोर विषय</p>
             </Link>
             <Link href="/tre4/history" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">अटेम्प्ट</p>
+              <p className="font-semibold">Attempts</p>
               <p className="mt-1 text-sm text-slate-600">पिछला स्कोर</p>
             </Link>
             <Link href="/tre4/revision" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">रिवीजन</p>
+              <p className="font-semibold">Revision</p>
               <p className="mt-1 text-sm text-slate-600">गलत प्रश्न</p>
             </Link>
           </div>
@@ -479,7 +491,7 @@ export function HomeClient({
           {readyTopics.length > 0 && (
             <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold tracking-tight">टॉपिक प्रैक्टिस</h3>
+                <h3 className="text-base font-semibold tracking-tight">Topic practice · टॉपिक प्रैक्टिस</h3>
                 <Link href="/tre4/topics" className="text-sm font-medium text-brand-700">
                   सभी
                 </Link>
@@ -491,7 +503,7 @@ export function HomeClient({
                     href={`/tre4/topics?category=${topic.id}` as Route}
                     className="rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
                   >
-                    {topic.labelHi}
+                    {topic.label}
                     <span className="ml-1 text-slate-600">{topic.testCount}</span>
                   </Link>
                 ))}
@@ -502,7 +514,7 @@ export function HomeClient({
           {subjects.length > 0 && (
             <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold tracking-tight">फ्री विषय टेस्ट</h3>
+                <h3 className="text-base font-semibold tracking-tight">Free subject tests · फ्री विषय टेस्ट</h3>
                 <Link href="/tre4/subjects" className="text-sm font-medium text-brand-700">
                   सभी
                 </Link>
@@ -514,7 +526,7 @@ export function HomeClient({
                     href={`/tre4/subjects/${subject.slug}` as Route}
                     className="rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
                   >
-                    {subject.labelHi}
+                    {subject.label}
                     <span className="ml-1 text-slate-600">{subject.testCount}</span>
                   </Link>
                 ))}
@@ -525,7 +537,7 @@ export function HomeClient({
           {recentTests.length > 0 && (
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold tracking-tight">पुराने फ्री टेस्ट</h3>
+                <h3 className="text-base font-semibold tracking-tight">Older free tests · पुराने फ्री टेस्ट</h3>
                 <Link href="/tre4/daily" className="text-sm font-medium text-brand-700">
                   सभी
                 </Link>

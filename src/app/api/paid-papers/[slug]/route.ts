@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readStudentSession } from '@/lib/student/auth';
 import { getActiveGeneratedAccess } from '@/lib/paid/access';
 import { getPublishedGeneratedAccessMeta } from '@/lib/paid/generated-access';
-import { paperSeriesNumber } from '@/lib/paid/paper-series';
+import { seriesNumberForSlug } from '@/lib/paid/paper-series';
+import { getPublishedPaidPapers } from '@/lib/test-provider';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,17 @@ export async function GET(
   const session = await readStudentSession(req);
   const access = session ? await getActiveGeneratedAccess(session.userId, test.id) : null;
 
+  let seriesNumber: number | null = null;
+  try {
+    const siblings = await getPublishedPaidPapers({ exam: 'BPSC TRE 4', category: test.category });
+    seriesNumber = seriesNumberForSlug(
+      siblings.filter((paper) => paper.paperLevel === test.paperLevel),
+      test.slug,
+    );
+  } catch {
+    seriesNumber = null;
+  }
+
   return NextResponse.json({
     test: {
       slug: test.slug,
@@ -26,7 +38,7 @@ export async function GET(
       titleHi: test.titleHi,
       titleEn: test.titleEn,
       topic: test.topic,
-      seriesNumber: paperSeriesNumber(test.topic),
+      seriesNumber,
       difficulty: test.difficulty,
       paperLanguage: test.paperLanguage,
       pricePaise: test.pricePaise,

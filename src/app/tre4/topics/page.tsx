@@ -27,13 +27,13 @@ export async function generateMetadata({
 
   if (group) {
     return {
-      title: `${group.label} Practice — BPSC TRE 4`,
-      description: `Practice BPSC TRE 4 ${group.label} topic-wise MCQs in Hindi & English.`,
+      title: `BPSC TRE 4 ${group.label} Practice`,
+      description: `Practice BPSC TRE 4 ${group.label} topic-wise MCQs in Hindi and English.`,
       alternates: { canonical: '/tre4/topics' },
     };
   }
   return {
-    title: 'Topic-wise Practice — BPSC TRE 4',
+    title: 'BPSC TRE 4 Topic-wise Practice',
     description:
       'Practice BPSC TRE 4 topic-wise: History, Geography, Science, Mathematics and more in Hindi & English.',
     alternates: { canonical: '/tre4/topics' },
@@ -106,16 +106,18 @@ export default async function TopicsPage({
           {isFiltered && filteredGroup ? (
             <>
               <h1 className="text-3xl font-extrabold text-slate-900">
-                {filteredGroup.label} Practice
+                BPSC TRE 4 {filteredGroup.label} Practice
               </h1>
               <p className="text-slate-500 mt-2">
                 Choose a {filteredGroup.label} topic to start practising.
               </p>
+              <p className="text-slate-500 mt-1">{filteredGroup.labelHi} टॉपिक चुनकर प्रैक्टिस शुरू करें।</p>
             </>
           ) : (
             <>
-              <h1 className="text-3xl font-extrabold text-slate-900">Topic-wise Practice</h1>
+              <h1 className="text-3xl font-extrabold text-slate-900">BPSC TRE 4 Topic-wise Practice</h1>
               <p className="text-slate-500 mt-2">Choose a subject and topic to start practising.</p>
+              <p className="text-slate-500 mt-1">विषय और टॉपिक चुनकर फ्री प्रैक्टिस शुरू करें।</p>
             </>
           )}
         </div>

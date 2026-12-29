@@ -29,6 +29,10 @@ export default function AboutPage() {
           cover Language, General Studies, and the chosen subject. Questions are
           available in Hindi and English.
         </p>
+        <p>
+          GAUSI बिहार के BPSC TRE 4 कैंडिडेट के लिए मॉक टेस्ट प्लेटफॉर्म है।
+          फ्री प्रैक्टिस खुली रहती है। पूरे पेपर 150 प्रश्न, 150 अंक और 150 मिनट के हैं।
+        </p>
         <h3>Start practising</h3>
         <p>
           <Link href="/tre4">Choose your TRE 4 class</Link>

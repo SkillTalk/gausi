@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { tre4TopicGroups } from '@/content/exams/tre4/topics';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
-import { paperSeriesNumber } from '@/lib/paid/paper-series';
+import { PAPER_LEVEL_LABELS, PAPER_LEVELS, type PaperLevel } from '@/content/exams/tre4/paper';
+import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
+import { seriesPaperName, withSeriesNumbersByLevel } from '@/lib/paid/paper-series';
 import { RecentAttempts } from '@/components/RecentAttempts';
 import { Tre4ClassLanding } from '@/components/tre4/Tre4ClassLanding';
 import { Tre4ClassLandingClient } from '@/components/tre4/Tre4ClassLandingClient';
@@ -47,6 +49,18 @@ export default async function TRE4Page() {
 
   const latestTest = allSorted[0] ?? null;
   const recentTests = allSorted.slice(0, 5);
+  const numberedPaidPapers = PAPER_LEVELS.flatMap((level) =>
+    [...new Set(paidPapers.filter((paper) => paper.paperLevel === level).map((paper) => paper.subject))].flatMap((subject) =>
+      withSeriesNumbersByLevel(
+        paidPapers.filter((paper) => paper.paperLevel === level && paper.subject === subject),
+      ),
+    ),
+  );
+  const leftoverPaidPapers = withSeriesNumbersByLevel(
+    paidPapers.filter((paper) => !(PAPER_LEVELS as readonly string[]).includes(paper.paperLevel ?? '')),
+  );
+  const paidPaperCards = [...numberedPaidPapers, ...leftoverPaidPapers];
+
   const landingPapers = paidPapers.map((paper) => ({
     slug: paper.slug,
     subject: paper.subject,
@@ -73,7 +87,7 @@ export default async function TRE4Page() {
         {/* Today's test card */}
         {latestTest && (
           <section>
-            <h2 className="text-xl font-bold text-slate-900 mb-4">नया फ्री टेस्ट</h2>
+            <h2 className="text-xl font-bold text-slate-900 mb-4">New free test · नया फ्री टेस्ट</h2>
             <div className="card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="h-16 w-16 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl">
                 📜
@@ -96,24 +110,35 @@ export default async function TRE4Page() {
         {paidPapers.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-slate-900">पेड पूरे पेपर</h2>
-              <Link href="/paid" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">सभी पेड पेपर</Link>
+              <h2 className="text-xl font-bold text-slate-900">Paid full papers · पेड पूरे पेपर</h2>
+              <Link href="/paid" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">All paid papers</Link>
             </div>
             <div className="flex flex-col gap-3">
-              {paidPapers.map((test) => (
+              {paidPaperCards.map((test) => {
+                const level = (PAPER_LEVELS as readonly string[]).includes(test.paperLevel ?? '')
+                  ? PAPER_LEVEL_LABELS[test.paperLevel as PaperLevel]
+                  : null;
+                const subjectInfo = tre4SubjectsByCategory[test.subject];
+                const name = seriesPaperName({
+                  seriesNumber: test.seriesNumber,
+                  levelEn: level?.en,
+                  levelHi: level?.hi,
+                  subjectEn: subjectInfo?.label ?? test.subject,
+                  subjectHi: subjectInfo?.labelHi ?? test.subject,
+                });
+                return (
                 <Link key={test.id} href={`/paid/paper/${test.slug}`} className="card-hover p-4 flex items-center gap-4">
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-slate-800 truncate">
-                      {test.subject}
-                      {paperSeriesNumber(test.topic) ? ` · पेपर ${paperSeriesNumber(test.topic)}` : ` · ${test.titleHi || test.title}`}
-                    </div>
+                    <div className="font-semibold text-slate-800 truncate">{name.en}</div>
+                    <div className="text-xs text-slate-500 truncate">{name.hi}</div>
                     <div className="text-xs text-slate-500">
                       {test.totalQuestions} प्रश्न · {test.durationMinutes} मिनट · ₹{(test.pricePaise / 100).toFixed(0)}
                     </div>
                   </div>
                   <span className="btn-secondary text-xs py-1.5 px-3 whitespace-nowrap">खोलें</span>
                 </Link>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -121,7 +146,7 @@ export default async function TRE4Page() {
         {/* Subjects */}
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-slate-900">टॉपिक प्रैक्टिस</h2>
+            <h2 className="text-xl font-bold text-slate-900">Topic practice · टॉपिक प्रैक्टिस</h2>
             <Link href="/tre4/topics" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">सभी देखें</Link>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -144,7 +169,7 @@ export default async function TRE4Page() {
         {/* Daily test list preview */}
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-slate-900">हाल के फ्री टेस्ट</h2>
+            <h2 className="text-xl font-bold text-slate-900">Recent free tests · हाल के फ्री टेस्ट</h2>
             <Link href="/tre4/daily" className="text-sm text-brand-600 hover:text-brand-800 font-semibold">सभी टेस्ट</Link>
           </div>
           <div className="flex flex-col gap-3">

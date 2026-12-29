@@ -7,8 +7,9 @@ import { getPublishedDbTests } from '@/lib/test-provider';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Daily Practice Tests — BPSC TRE 4',
-  description: 'Date-wise daily practice tests for BPSC TRE 4. New test every day covering History, Geography, Science and more.',
+  title: 'BPSC TRE 4 Free Practice Tests',
+  description:
+    'Free BPSC TRE 4 practice tests by date. New mock questions every day for History, Geography, Science and more, in Hindi and English.',
   alternates: { canonical: '/tre4/daily' },
 };
 
@@ -79,8 +80,9 @@ export default async function DailyTestsPage() {
           <Link href="/tre4" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 mb-4">
             ← BPSC TRE 4
           </Link>
-          <h1 className="text-3xl font-extrabold text-slate-900">Daily Practice Tests</h1>
-          <p className="text-slate-500 mt-2">New test added every day. Newest first.</p>
+          <h1 className="text-3xl font-extrabold text-slate-900">BPSC TRE 4 Free Practice Tests</h1>
+          <p className="text-slate-500 mt-2">New free test added every day. Newest first.</p>
+          <p className="text-slate-500 mt-1">रोज नया फ्री टेस्ट। सबसे नया सबसे ऊपर।</p>
         </div>
 
         {/* Test list */}

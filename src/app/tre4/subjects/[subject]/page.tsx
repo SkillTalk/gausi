@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { tre4SubjectsBySlug } from '@/content/exams/tre4/subjects';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
-import { paperSeriesNumber } from '@/lib/paid/paper-series';
+import { PAPER_LEVEL_LABELS, PAPER_LEVELS, type PaperLevel } from '@/content/exams/tre4/paper';
+import { paperSeriesNumber, seriesPaperName, withSeriesNumbersByLevel } from '@/lib/paid/paper-series';
 
 export const revalidate = 60;
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!subjectInfo) return { title: 'Subject Tests — BPSC TRE 4' };
 
   return {
-    title: `${subjectInfo.label} Tests — BPSC TRE 4 | GAUSI`,
+    title: `BPSC TRE 4 ${subjectInfo.label} Tests`,
     description: `Practice BPSC TRE 4 ${subjectInfo.label} (${subjectInfo.labelHi}) with numbered subject tests in Hindi & English. Detailed explanations for every question.`,
     alternates: { canonical: `/tre4/subjects/${slug}` },
   };
@@ -34,10 +35,13 @@ export default async function SubjectTestListPage({ params }: Props) {
     paidPapers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4', category: subjectInfo.category });
   } catch { /* DB unavailable */ }
 
+  const numberedPaidPapers = withSeriesNumbersByLevel(paidPapers);
+  const paidNumberBySlug = new Map(numberedPaidPapers.map((paper) => [paper.slug, paper.seriesNumber]));
+
   // Sort oldest → newest (Test 1 = earliest published)
   const sorted = [...tests, ...paidPapers].sort((a, b) => {
-    const aNumber = paperSeriesNumber(a.topic);
-    const bNumber = paperSeriesNumber(b.topic);
+    const aNumber = a.isPaid ? paidNumberBySlug.get(a.slug) ?? null : paperSeriesNumber(a.topic);
+    const bNumber = b.isPaid ? paidNumberBySlug.get(b.slug) ?? null : paperSeriesNumber(b.topic);
     if (aNumber != null && bNumber != null && aNumber !== bNumber) return aNumber - bNumber;
     return new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime();
   });
@@ -61,7 +65,7 @@ export default async function SubjectTestListPage({ params }: Props) {
               {subjectInfo.icon}
             </div>
             <div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold">{subjectInfo.label}</h1>
+              <h1 className="text-3xl sm:text-4xl font-extrabold">BPSC TRE 4 {subjectInfo.label} Tests</h1>
               <p className="text-white/70 text-lg mt-0.5">{subjectInfo.labelHi}</p>
             </div>
           </div>
@@ -86,7 +90,22 @@ export default async function SubjectTestListPage({ params }: Props) {
           </div>
         ) : (
           <div className="space-y-3">
-            {sorted.map((test, idx) => (
+            {sorted.map((test, idx) => {
+              const paidNumber = test.isPaid ? paidNumberBySlug.get(test.slug) ?? null : null;
+              const displayNumber = paidNumber ?? paperSeriesNumber(test.topic) ?? idx + 1;
+              const level = test.isPaid && (PAPER_LEVELS as readonly string[]).includes(test.paperLevel ?? '')
+                ? PAPER_LEVEL_LABELS[test.paperLevel as PaperLevel]
+                : null;
+              const paidName = paidNumber
+                ? seriesPaperName({
+                    seriesNumber: paidNumber,
+                    levelEn: level?.en,
+                    levelHi: level?.hi,
+                    subjectEn: subjectInfo.label,
+                    subjectHi: subjectInfo.labelHi,
+                  })
+                : null;
+              return (
               <Link
                 key={test.id}
                 href={test.isPaid ? `/paid/paper/${test.slug}` : `/tre4/${test.slug}/instructions`}
@@ -94,13 +113,13 @@ export default async function SubjectTestListPage({ params }: Props) {
               >
                 {/* Test number badge */}
                 <div className={`h-12 w-12 rounded-xl bg-gradient-to-br ${subjectInfo.gradient} flex items-center justify-center text-white font-extrabold text-lg shadow-sm shrink-0`}>
-                  {paperSeriesNumber(test.topic) ?? idx + 1}
+                  {displayNumber}
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="font-bold text-slate-800 truncate">
-                      {paperSeriesNumber(test.topic) ? `Paper ${paperSeriesNumber(test.topic)}` : test.title}
+                      {paidName ? paidName.en : paperSeriesNumber(test.topic) ? `Paper ${paperSeriesNumber(test.topic)}` : test.title}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -125,7 +144,8 @@ export default async function SubjectTestListPage({ params }: Props) {
                   </span>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

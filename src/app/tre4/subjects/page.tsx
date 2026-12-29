@@ -6,7 +6,7 @@ import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Subject-wise Tests — BPSC TRE 4 | GAUSI',
+  title: 'BPSC TRE 4 Subject-wise Tests',
   description: 'Practice BPSC TRE 4 subject-wise: Music, English, Computer Science, Hindi, Sanskrit and all specialist subjects in Hindi & English.',
   alternates: { canonical: '/tre4/subjects' },
 };
@@ -36,10 +36,10 @@ export default async function SubjectsPage() {
             BPSC TRE 4 · All Subjects
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">
-            Subject-wise Tests
+            BPSC TRE 4 Subject-wise Tests
           </h1>
           <p className="mt-3 text-white/75 text-base max-w-xl mx-auto">
-            Full subject papers — Music, English, Computer Science, Hindi and more.
+            Subject papers for Music, English, Computer Science, Hindi and more. विषयवार टेस्ट हिंदी और English में।
             <br />
             <span className="text-white/55 text-sm">Tests numbered Test 1, Test 2 … in order of release.</span>
           </p>

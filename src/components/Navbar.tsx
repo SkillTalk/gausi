@@ -8,12 +8,12 @@ import type { Route } from 'next';
 import { siteConfig } from '@/content/site';
 
 const mobileMenuItems: { href: Route; label: string }[] = [
-  { href: '/', label: 'होम' },
-  { href: '/tre4', label: 'BPSC TRE 4' },
-  { href: '/tre4/topics', label: 'टॉपिक' },
-  { href: '/tre4/daily', label: 'फ्री टेस्ट' },
-  { href: '/tre4/history', label: 'मेरे अटेम्प्ट' },
-  { href: '/paid', label: 'पेड पेपर' },
+  { href: '/', label: 'Home' },
+  { href: '/tre4', label: 'TRE 4 Mock Test' },
+  { href: '/tre4/topics', label: 'Topics' },
+  { href: '/tre4/daily', label: 'Free Test' },
+  { href: '/tre4/history', label: 'My Attempts' },
+  { href: '/paid', label: 'Paid Papers' },
 ];
 
 /**

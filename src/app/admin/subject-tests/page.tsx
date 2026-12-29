@@ -88,7 +88,14 @@ export default function AdminSubjectTestsPage() {
   // never completed). This prevents stale/failed records from skipping numbers.
   const NUMBERING_STATUSES = new Set(['GENERATED', 'VALIDATING', 'VALIDATION_FAILED', 'READY', 'SCHEDULED', 'PUBLISHED']);
   const listingCategory = testFormat === 'FULL_PAPER' && paperLevel === 'CLASS_1_5' ? 'General Studies' : subject;
-  const nextTestNumber = tests.filter((t) => t.category === listingCategory && NUMBERING_STATUSES.has(t.status)).length + 1;
+  const nextTestNumber = testFormat === 'FULL_PAPER'
+    ? tests.filter((t) =>
+        t.category === listingCategory &&
+        t.paperLevel === paperLevel &&
+        t.paperFormat === 'FULL_PAPER' &&
+        NUMBERING_STATUSES.has(t.status),
+      ).length + 1
+    : tests.filter((t) => t.category === listingCategory && NUMBERING_STATUSES.has(t.status)).length + 1;
   const autoTopic = testFormat === 'FULL_PAPER'
     ? `${PAPER_LEVEL_LABELS[paperLevel].en}${paperLevel === 'CLASS_1_5' ? '' : ` ${subject}`} — ${language} — Paper ${nextTestNumber}`
     : `${subject} — Test ${nextTestNumber}`;

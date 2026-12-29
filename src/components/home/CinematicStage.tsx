@@ -9,13 +9,16 @@ export function CinematicStage({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={`${styles.stage} ${theme === 'light' ? styles.stageLight : ''}`}
+      className={`cinematic-stage ${styles.stage} ${theme === 'light' ? styles.stageLight : ''}`}
       data-theme={theme}
     >
       <div className={`${styles.orb} ${styles.orbA}`} />
       <div className={`${styles.orb} ${styles.orbB}`} />
       <div className={`${styles.orb} ${styles.orbC}`} />
+      <div className={`${styles.orb} ${styles.orbD}`} />
+      <div className={styles.gridGlow} />
       <div className={styles.beam} />
+      <div className={styles.beamAlt} />
       <div className={styles.grain} />
       <div className={styles.vignette} />
       <div className={styles.shell}>{children}</div>

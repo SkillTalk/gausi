@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { siteConfig } from '@/content/site';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export const metadata: Metadata = {
   title: 'About GAUSI — BPSC TRE 4 Practice',
@@ -11,9 +13,13 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <section className="container pt-10 pb-16">
-      <h1 className="text-3xl font-semibold tracking-tight">About GAUSI</h1>
-      <div className="prose mt-6 max-w-3xl">
+    <CinematicPage
+      kicker="GAUSI · BPSC TRE 4"
+      title="About GAUSI"
+      subtitle="बिहार के TRE 4 कैंडिडेट के लिए प्रैक्टिस प्लेटफॉर्म।"
+      lead={`${siteConfig.name} (${siteConfig.fullForm}) helps Bihar BPSC TRE 4 candidates practise the official paper pattern.`}
+    >
+      <div className={`${styles.prosePanel} prose`}>
         <p>
           {siteConfig.name} ({siteConfig.fullForm}) helps Bihar BPSC TRE 4 candidates
           practise the official paper pattern: 150 questions, 150 marks, 150 minutes.
@@ -50,6 +56,6 @@ export default function AboutPage() {
           Phone: {siteConfig.contact.phone}
         </p>
       </div>
-    </section>
+    </CinematicPage>
   );
 }

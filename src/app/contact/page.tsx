@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { siteConfig } from '@/content/site';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export const metadata: Metadata = {
   title: 'Contact Us',
@@ -9,9 +11,13 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <section className="container pt-10 pb-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Contact Us</h1>
-      <div className="prose mt-6 max-w-3xl">
+    <CinematicPage
+      kicker="Support · सहायता"
+      title="Contact Us"
+      subtitle="Test access, payment, refund, or account questions."
+      lead={`For test access, payment, refund, or account questions, contact ${siteConfig.name}.`}
+    >
+      <div className={`${styles.prosePanel} prose`}>
         <p>
           For test access, payment, refund, or account questions, contact {siteConfig.name}.
         </p>
@@ -27,6 +33,6 @@ export default function ContactPage() {
         </p>
         <p>We usually reply within 2 working days.</p>
       </div>
-    </section>
+    </CinematicPage>
   );
 }

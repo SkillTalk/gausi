@@ -4,7 +4,6 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import type { TopicGroup } from '@/types/exam';
 import type { DbTopicTest } from '@/lib/topics-merge';
-import { CinematicStage } from '@/components/home/CinematicStage';
 import { resetTiltCard, tiltCard } from '@/components/home/cinematic-tilt';
 import styles from '@/components/home/cinematic-home-demo.module.css';
 
@@ -26,7 +25,7 @@ export function CinematicTopicsPage({
   filteredLabelHi,
 }: Props) {
   return (
-    <CinematicStage>
+    <div className={styles.pageInner}>
       <section className={styles.hero}>
         <div>
           <Link href={(filteredLabel ? '/tre4/topics' : '/tre4') as Route} className={styles.cardMeta}>
@@ -107,6 +106,6 @@ export function CinematicTopicsPage({
           </div>
         </section>
       ))}
-    </CinematicStage>
+    </div>
   );
 }

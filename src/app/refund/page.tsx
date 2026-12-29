@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { siteConfig } from '@/content/site';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export const metadata: Metadata = {
   title: 'Refund and Cancellation Policy',
@@ -9,9 +11,12 @@ export const metadata: Metadata = {
 
 export default function RefundPage() {
   return (
-    <section className="container pt-10 pb-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Refund and Cancellation Policy</h1>
-      <div className="prose mt-6 max-w-3xl">
+    <CinematicPage
+      kicker="Legal · रिफंड"
+      title="Refund and Cancellation Policy"
+      subtitle="Paid papers are digital products with 30 days of access."
+    >
+      <div className={`${styles.prosePanel} prose`}>
         <p>
           Paid subjective tests are digital products. After a successful payment,
           the buyer gets 30 days of access to that test.
@@ -39,6 +44,6 @@ export default function RefundPage() {
           No charge is kept for an unpaid order.
         </p>
       </div>
-    </section>
+    </CinematicPage>
   );
 }

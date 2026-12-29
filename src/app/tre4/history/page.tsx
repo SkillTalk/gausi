@@ -7,6 +7,8 @@ import { EmailEntry } from '@/components/EmailEntry';
 import { formatTimeHuman } from '@/lib/exam/scoring';
 import type { DbAttempt, UserIdentity } from '@/types/exam';
 import { PageLoading } from '@/components/PageLoading';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export default function HistoryPage() {
   const { identity, loaded, setIdentity, clearUser } = useUser();
@@ -47,30 +49,21 @@ export default function HistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-exam-bg">
-      <div className="container py-10 md:py-14 max-w-2xl mx-auto">
-        <Link href="/tre4" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 mb-6">
-          ← BPSC TRE 4
-        </Link>
-
-        <div className="flex items-start justify-between mb-6 gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">मेरे अटेम्प्ट</h1>
-            <p className="text-sm text-slate-500 mt-1">
-              {identity
-                ? `${identity.email} की हिस्ट्री`
-                : 'हिस्ट्री देखने के लिए ईमेल लिखें'}
-            </p>
-          </div>
-          {identity && (
-            <button
-              onClick={handleChangeEmail}
-              className="text-xs text-slate-500 hover:text-slate-900 underline whitespace-nowrap mt-1"
-            >
-              ईमेल बदलें
-            </button>
-          )}
-        </div>
+    <CinematicPage
+      kicker="My attempts · मेरे अटेम्प्ट"
+      title="मेरे अटेम्प्ट"
+      subtitle={identity ? `${identity.email} की हिस्ट्री` : 'हिस्ट्री देखने के लिए ईमेल लिखें'}
+      backHref="/tre4"
+      backLabel="← BPSC TRE 4"
+    >
+        {identity && (
+          <button
+            onClick={handleChangeEmail}
+            className={styles.ghost}
+          >
+            ईमेल बदलें
+          </button>
+        )}
 
         {/* No identity — show email entry */}
         {loaded && !identity && (
@@ -84,11 +77,11 @@ export default function HistoryPage() {
 
         {/* Error */}
         {fetchStatus === 'error' && (
-          <div className="card p-6 text-center">
-            <p className="text-slate-600 mb-3">हिस्ट्री नहीं खुल सकी। फिर कोशिश करें।</p>
+          <div className={styles.panel}>
+            <p className={styles.lead}>हिस्ट्री नहीं खुल सकी। फिर कोशिश करें।</p>
             <button
               onClick={() => identity && loadHistory(identity.userId)}
-              className="btn-secondary text-sm"
+              className={styles.ghost}
             >
               फिर कोशिश करें
             </button>
@@ -97,49 +90,48 @@ export default function HistoryPage() {
 
         {/* Empty */}
         {fetchStatus === 'done' && attempts.length === 0 && (
-          <div className="card p-10 text-center text-slate-400">
-            अभी कोई अटेम्प्ट नहीं है।{' '}
-            <Link href="/tre4/daily" className="text-brand-600 underline">
-              टेस्ट शुरू करें
-            </Link>
-            {' '}तो हिस्ट्री यहाँ दिखेगी।
+          <div className={styles.panel}>
+            <p className={styles.lead}>
+              अभी कोई अटेम्प्ट नहीं है।{' '}
+              <Link href="/tre4/daily">टेस्ट शुरू करें</Link>
+              {' '}तो हिस्ट्री यहाँ दिखेगी।
+            </p>
           </div>
         )}
 
         {/* Attempt list */}
         {fetchStatus === 'done' && attempts.length > 0 && (
-          <div className="flex flex-col gap-4">
+          <div className={styles.list}>
             {attempts.map((a) => (
               <AttemptCard key={a.id} attempt={a} />
             ))}
           </div>
         )}
-      </div>
-    </div>
+    </CinematicPage>
   );
 }
 
 function AttemptCard({ attempt: a }: { attempt: DbAttempt }) {
   return (
-    <div className="card p-5">
+    <div className={styles.card}>
       <div className="flex items-start justify-between gap-2 mb-1">
         <div className="flex-1 min-w-0">
-          <h2 className="font-bold text-slate-900 leading-snug">{a.testTitle}</h2>
+          <h2 className={styles.cardLabel}>{a.testTitle}</h2>
           {a.subject && (
-            <span className="text-xs font-semibold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">
+            <span className={styles.badge}>
               {a.subject}
             </span>
           )}
         </div>
         <div className="text-right shrink-0">
-          <div className="text-xl font-extrabold text-brand-700">
+          <div className={styles.cardFoot}>
             {a.score}/{a.maxScore}
           </div>
-          <div className="text-xs text-slate-500">{a.accuracy}% सटीकता</div>
+          <div className={styles.cardMeta}>{a.accuracy}% सटीकता</div>
         </div>
       </div>
 
-      <p className="text-xs text-slate-400 mb-3">
+      <p className={styles.cardMeta}>
         अटेम्प्ट #{a.attemptNumber} ·{' '}
         {new Date(a.submittedAt).toLocaleString('hi-IN')} ·{' '}
         {a.language === 'hi' ? 'हिंदी' : 'English'}
@@ -153,7 +145,7 @@ function AttemptCard({ attempt: a }: { attempt: DbAttempt }) {
         <Chip colour="indigo">⏱ {formatTimeHuman(a.timeUsedSeconds * 1000)}</Chip>
       </div>
 
-      <Link href={`/tre4/history/${a.id}`} className="btn-secondary text-xs py-2 block text-center">
+      <Link href={`/tre4/history/${a.id}`} className={styles.ghost}>
         रिजल्ट देखें
       </Link>
     </div>

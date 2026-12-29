@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import type { Route } from 'next';
-import { CinematicStage } from '@/components/home/CinematicStage';
 import { resetTiltCard, tiltCard } from '@/components/home/cinematic-tilt';
 import styles from '@/components/home/cinematic-home-demo.module.css';
 
@@ -20,7 +19,7 @@ export type CinematicDailyTest = {
 
 export function CinematicDailyPage({ tests }: { tests: CinematicDailyTest[] }) {
   return (
-    <CinematicStage>
+    <div className={styles.pageInner}>
       <section className={styles.hero}>
         <div>
           <Link href="/tre4" className={styles.cardMeta}>← BPSC TRE 4</Link>
@@ -72,6 +71,6 @@ export function CinematicDailyPage({ tests }: { tests: CinematicDailyTest[] }) {
       {tests.length === 0 && (
         <p className={styles.lead}>No tests available yet. Check back soon!</p>
       )}
-    </CinematicStage>
+    </div>
   );
 }

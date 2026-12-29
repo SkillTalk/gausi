@@ -11,6 +11,7 @@ import Link from 'next/link';
 import type { TestMeta } from '@/lib/test-provider';
 import { TRE4_MARKS } from '@/content/exams/tre4/config';
 import { PageLoading } from '@/components/PageLoading';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 type Props = {
   testSlug: string;
@@ -52,7 +53,7 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
 
   if (!testMeta) {
     return (
-      <div className="exam-surface flex items-center justify-center min-h-screen">
+      <div className={`${styles.pageInner} flex items-center justify-center min-h-[50vh]`}>
         <p className="text-slate-500">टेस्ट नहीं मिला।</p>
       </div>
     );
@@ -82,15 +83,15 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
 
   if (step === 'loading') {
     return (
-      <div className="exam-surface min-h-screen">
+      <div className={styles.pageInner}>
         <PageLoading label="निर्देश खुल रहे हैं…" fullScreen />
       </div>
     );
   }
 
   return (
-    <div className="exam-surface min-h-screen">
-      <div className="container py-8 md:py-14 max-w-2xl mx-auto">
+    <div className={styles.pageInner}>
+      <div className="max-w-2xl mx-auto">
         <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900 mb-8">
           ← होम पर वापस
         </Link>

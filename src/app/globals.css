@@ -4,8 +4,8 @@
 
 /* ─── Base tokens ──────────────────────────────────────────────────────────── */
 :root {
-  --background: #F7F9FC;
-  --foreground: #1E293B;
+  --background: #F5F7FC;
+  --foreground: #101828;
 }
 
 html, body {
@@ -15,6 +15,14 @@ html, body {
 body {
   color: var(--foreground);
   background: var(--background);
+  font-family: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-theme='dark'] body {
+  --background: #08111F;
+  --foreground: #F5F7FC;
+  background: #08111F;
+  color: #F5F7FC;
 }
 
 html[data-theme='dark'] .cinematic-chrome {
@@ -79,6 +87,108 @@ html[data-theme='dark'] .cinematic-reach h2,
 html[data-theme='dark'] .cinematic-reach h3,
 html[data-theme='dark'] .cinematic-reach p {
   color: #e2e8f0;
+}
+
+html[data-theme='light'] .cinematic-footer {
+  background: rgba(245, 247, 252, 0.72);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.cinematic-stage .bg-exam-bg,
+.cinematic-stage .exam-surface,
+.cinematic-stage .home-surface,
+.cinematic-stage .bg-\[\#F4F6FB\] {
+  background: transparent !important;
+}
+
+.cinematic-stage .card,
+.cinematic-stage .card-hover,
+.cinematic-stage .home-card,
+.cinematic-stage .home-card-hover,
+.cinematic-stage .question-card {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+html[data-theme='light'] .cinematic-stage .card:not([class*='bg-gradient']),
+html[data-theme='light'] .cinematic-stage .card-hover:not([class*='bg-gradient']),
+html[data-theme='light'] .cinematic-stage .bg-white:not([class*='bg-gradient']) {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+html[data-theme='dark'] .cinematic-stage {
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .cinematic-stage .card:not([class*='bg-gradient']),
+html[data-theme='dark'] .cinematic-stage .card-hover:not([class*='bg-gradient']),
+html[data-theme='dark'] .cinematic-stage .home-card,
+html[data-theme='dark'] .cinematic-stage .home-card-hover,
+html[data-theme='dark'] .cinematic-stage .bg-white:not([class*='bg-gradient']),
+html[data-theme='dark'] .cinematic-stage .bg-slate-50,
+html[data-theme='dark'] .cinematic-stage .bg-brand-50,
+html[data-theme='dark'] .cinematic-stage .bg-purple-50 {
+  background: rgba(23, 38, 62, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .cinematic-stage .text-slate-900,
+html[data-theme='dark'] .cinematic-stage .text-slate-800,
+html[data-theme='dark'] .cinematic-stage .text-slate-700,
+html[data-theme='dark'] .cinematic-stage h1,
+html[data-theme='dark'] .cinematic-stage h2,
+html[data-theme='dark'] .cinematic-stage h3 {
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .cinematic-stage .text-slate-600,
+html[data-theme='dark'] .cinematic-stage .text-slate-500,
+html[data-theme='dark'] .cinematic-stage .text-slate-400,
+html[data-theme='dark'] .cinematic-stage .prose p,
+html[data-theme='dark'] .cinematic-stage .prose li {
+  color: #a9b7cc;
+}
+
+html[data-theme='dark'] .cinematic-stage .prose h2,
+html[data-theme='dark'] .cinematic-stage .prose h3 {
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .cinematic-stage .prose a {
+  color: #fcd34d;
+}
+
+html[data-theme='dark'] .cinematic-stage input,
+html[data-theme='dark'] .cinematic-stage textarea,
+html[data-theme='dark'] .cinematic-stage select {
+  background: rgba(8, 17, 31, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .cinematic-stage .btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .cinematic-footer {
+  background: rgba(8, 17, 31, 0.88);
+}
+
+.cinematic-stage a,
+.cinematic-stage button,
+.cinematic-stage .card,
+.cinematic-stage .card-hover {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cinematic-stage .card-hover:hover,
+  .cinematic-stage a.card:hover {
+    transform: translateY(-3px);
+  }
 }
 
 /* ─── Layout helpers ───────────────────────────────────────────────────────── */

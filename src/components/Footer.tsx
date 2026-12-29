@@ -13,11 +13,7 @@ export function Footer() {
   if (EXAM_TEST_RE.test(pathname) || pathname.startsWith('/preview/cinematic')) return null;
 
   return (
-    <footer className={
-      pathname === '/' || pathname === '/tre4/daily' || pathname.startsWith('/tre4/topics')
-        ? 'cinematic-footer border-t border-slate-300/70 bg-[#ccd7e6]'
-        : 'border-t border-slate-200 bg-white'
-    }>
+    <footer className="cinematic-footer border-t border-slate-300/70 bg-[#ccd7e6]">
       <div className="container py-10 text-sm text-slate-500">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>

@@ -14,7 +14,6 @@ import {
 } from '@/content/exams/tre4/paper';
 import { tre4SubjectSeries } from '@/content/exams/tre4/subjects';
 import { difficultyLabelHi, languageLabelHi, sortPaperSeries } from '@/lib/paid/paper-series';
-import { CinematicStage } from '@/components/home/CinematicStage';
 import { resetTiltCard, tiltCard } from '@/components/home/cinematic-tilt';
 import styles from '@/components/home/cinematic-home-demo.module.css';
 
@@ -240,7 +239,7 @@ export function HomeClient({
   const latestIsToday = latestTest?.date === todayInIndia();
 
   return (
-    <CinematicStage>
+    <div className={styles.pageInner}>
         <section className={styles.hero}>
           <div>
           <p className={styles.kicker}>Bihar · BPSC TRE 4</p>
@@ -565,6 +564,6 @@ export function HomeClient({
             </div>
           )}
         </section>
-    </CinematicStage>
+    </div>
   );
 }

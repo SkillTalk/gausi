@@ -1,5 +1,7 @@
 import { Metadata } from 'next';
 import { siteConfig } from '@/content/site';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export const metadata: Metadata = {
   title: 'Terms of Use — GAUSI',
@@ -9,9 +11,12 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <section className="container pt-10 pb-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Terms of Use</h1>
-      <div className="prose mt-6 max-w-3xl">
+    <CinematicPage
+      kicker="Legal · नियम"
+      title="Terms of Use"
+      subtitle="By using this website or buying a paid test, you agree to these terms."
+    >
+      <div className={`${styles.prosePanel} prose`}>
         <p>By using this website or buying a paid test, you agree to these terms.</p>
         <h3>Free practice</h3>
         <p>
@@ -45,6 +50,6 @@ export default function TermsPage() {
           Questions: {siteConfig.contact.email} or {siteConfig.contact.phone}.
         </p>
       </div>
-    </section>
+    </CinematicPage>
   );
 }

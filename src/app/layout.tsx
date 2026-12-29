@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Noto_Sans_Devanagari } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -7,8 +7,14 @@ import { siteConfig } from '@/content/site';
 import { PageTransition } from '@/components/PageTransition';
 import { Analytics } from '@/components/Analytics';
 import { ThemeProvider, THEME_BOOTSTRAP } from '@/components/theme/ThemeProvider';
+import { PublicCinematicShell } from '@/components/home/PublicCinematicShell';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-devanagari',
+});
 
 // Correct Next.js App Router viewport export — keeps width=device-width,
 // initial-scale=1 so the page fits the physical screen width on first load.
@@ -66,7 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <html lang="hi" data-theme="light" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={`${inter.variable} ${notoDevanagari.variable}`}>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <ThemeProvider>
         <Analytics />
@@ -76,7 +82,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <Navbar />
         <main className="min-h-screen">
-          <PageTransition>{children}</PageTransition>
+          <PageTransition>
+            <PublicCinematicShell>{children}</PublicCinematicShell>
+          </PageTransition>
         </main>
         <Footer />
         </ThemeProvider>

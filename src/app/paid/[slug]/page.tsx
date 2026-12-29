@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PaidLogin } from '@/components/PaidLogin';
 import { PageLoading } from '@/components/PageLoading';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 type TestPayload = {
   test: {
@@ -97,42 +99,48 @@ export default function PaidTestDetailPage({ params }: { params: { slug: string 
   };
 
   if (error && !data) {
-    return <div className="container py-14 text-slate-600">{error}</div>;
+    return (
+      <CinematicPage title="Paid test" lead={error} backHref="/paid" backLabel="← Paid tests">
+        <p className={styles.lead}>{error}</p>
+      </CinematicPage>
+    );
   }
   if (!data) {
     return <PageLoading label="पेपर खुल रहा है…" />;
   }
 
   return (
-    <div className="container py-10 max-w-2xl mx-auto">
-      <Link href="/paid" className="text-sm text-slate-500">← Paid tests</Link>
-      <p className="text-xs font-semibold text-brand-700 mt-4">{data.test.subject}</p>
-      <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{data.test.titleEn}</h1>
-      {data.test.descriptionEn && <p className="text-slate-600 mt-3">{data.test.descriptionEn}</p>}
-      <p className="text-sm text-slate-500 mt-3">
+    <CinematicPage
+      kicker={data.test.subject}
+      title={data.test.titleEn}
+      lead={data.test.descriptionEn || `₹${data.test.priceRupees} • ${data.test.questionCount} questions • ${data.test.durationMinutes} min • ${data.test.accessDays} days access`}
+      backHref="/paid"
+      backLabel="← Paid tests"
+    >
+      <p className={styles.cardMeta}>
         ₹{data.test.priceRupees} • {data.test.questionCount} questions • {data.test.durationMinutes} min • {data.test.accessDays} days access
       </p>
 
       {data.hasAccess ? (
-        <div className="card p-6 mt-6">
+        <div className={styles.panel}>
           <p className="text-green-700 font-semibold">You have access to this test.</p>
           {data.expiresAt && (
-            <p className="text-sm text-slate-500 mt-1">
+            <p className={styles.cardMeta}>
               Access until {new Date(data.expiresAt).toLocaleString('en-IN')}
             </p>
           )}
-          <Link href={`/paid/${data.test.slug}/attempt`} className="btn-primary inline-flex mt-4">
+          <Link href={`/paid/${data.test.slug}/attempt`} className={`${styles.primary} inline-flex mt-4`}>
             Start test
           </Link>
         </div>
       ) : !data.signedIn ? (
-        <div className="mt-8">
+        <div className={styles.panel}>
           <PaidLogin onSuccess={() => void load()} />
         </div>
       ) : (
-        <div className="card p-6 mt-6">
-          <p className="text-sm text-slate-600 mb-3">Signed in as {data.email}</p>
-          <label className="block text-sm font-semibold text-slate-700 mb-1.5">Mobile number</label>
+        <div className={styles.panel}>
+          <p className={styles.cardMeta}>Signed in as {data.email}</p>
+          <label className="block text-sm font-semibold mt-3 mb-1.5">Mobile number</label>
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -141,11 +149,11 @@ export default function PaidTestDetailPage({ params }: { params: { slug: string 
             inputMode="numeric"
           />
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-          <button onClick={() => void buy()} disabled={paying} className="btn-primary w-full mt-4 py-3">
+          <button onClick={() => void buy()} disabled={paying} className={`${styles.primary} w-full mt-4 py-3`}>
             {paying ? 'Opening checkout…' : `Pay ₹${data.test.priceRupees}`}
           </button>
         </div>
       )}
-    </div>
+    </CinematicPage>
   );
 }

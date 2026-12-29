@@ -30,7 +30,7 @@ export function Navbar() {
   const menuRef = useRef<HTMLDivElement>(null);
   const isExamTest = EXAM_TEST_RE.test(pathname);
   const isCinematicDemo = pathname.startsWith('/preview/cinematic');
-  const isCinematicPage = pathname === '/' || pathname === '/tre4/daily' || pathname.startsWith('/tre4/topics');
+  const isCinematicPage = !isExamTest && !isCinematicDemo;
   const { theme, setTheme } = useTheme();
 
   // Close menu on route change

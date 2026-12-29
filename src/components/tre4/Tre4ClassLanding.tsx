@@ -13,6 +13,8 @@ import {
 } from '@/content/exams/tre4/paper';
 import { tre4SubjectSeries, tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import { sortPaperSeries } from '@/lib/paid/paper-series';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export type Tre4LandingPaper = {
   slug: string;
@@ -66,27 +68,16 @@ export function Tre4ClassLanding({
   );
 
   return (
-    <section className="bg-[#F4F6FB] text-slate-900">
-      <div className="container space-y-5 py-8 sm:py-10">
-        <div className="rounded-3xl bg-slate-900 px-5 py-6 text-white sm:px-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">
-            Bihar · BPSC TRE 4
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-            BPSC TRE 4 Mock Test
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
-            Class-wise full papers for Class 1–5, 6–8, 9–10 and 11–12. {FULL_PAPER_QUESTIONS} questions, {FULL_PAPER_MARKS} marks, {FULL_PAPER_MINUTES} minutes.
-          </p>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">
-            अपना वर्ग चुनें। हर पूरा पेपर {FULL_PAPER_QUESTIONS} प्रश्न, {FULL_PAPER_MARKS} अंक और {FULL_PAPER_MINUTES} मिनट का है।
-          </p>
-        </div>
-
+    <CinematicPage
+      kicker="Bihar · BPSC TRE 4"
+      title="BPSC TRE 4 Mock Test"
+      subtitle="अपना वर्ग चुनें। हर पूरा पेपर 150 प्रश्न, 150 अंक और 150 मिनट का है।"
+      lead={`Class-wise full papers for Class 1–5, 6–8, 9–10 and 11–12. ${FULL_PAPER_QUESTIONS} questions, ${FULL_PAPER_MARKS} marks, ${FULL_PAPER_MINUTES} minutes.`}
+    >
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Choose your class · अपना वर्ग चुनें</h2>
-          <p className="mt-1 text-sm text-slate-600">Select a class to open its papers. वर्ग चुनते ही उस वर्ग के पेपर खुलेंगे।</p>
-          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <h2 className={styles.groupTitle}>Choose your class · अपना वर्ग चुनें</h2>
+          <p className={styles.lead}>Select a class to open its papers. वर्ग चुनते ही उस वर्ग के पेपर खुलेंगे।</p>
+          <div className={styles.grid}>
             {PAPER_LEVELS.map((level) => {
               const count = counts.get(level) ?? 0;
               const selected = selectedLevel === level;
@@ -95,17 +86,11 @@ export function Tre4ClassLanding({
                   key={level}
                   href={`/tre4?varg=${PAPER_LEVEL_SLUGS[level]}` as Route}
                   aria-current={selected ? 'page' : undefined}
-                  className={`rounded-2xl p-4 text-left ring-1 transition ${
-                    selected
-                      ? 'bg-slate-900 text-white ring-slate-900'
-                      : 'bg-white text-slate-900 ring-slate-200'
-                  }`}
+                  className={`${styles.card} ${selected ? styles.cardSelected : ''}`}
                 >
-                  <p className="text-base font-semibold">{PAPER_LEVEL_LABELS[level].hi}</p>
-                  <p className={`mt-1 text-xs ${selected ? 'text-white/70' : 'text-slate-600'}`}>
-                    {PAPER_LEVEL_LABELS[level].en}
-                  </p>
-                  <p className={`mt-4 text-xs font-medium ${selected ? 'text-amber-200' : 'text-slate-600'}`}>
+                  <p className={styles.cardLabel}>{PAPER_LEVEL_LABELS[level].hi}</p>
+                  <p className={styles.cardMeta}>{PAPER_LEVEL_LABELS[level].en}</p>
+                  <p className={styles.cardFoot}>
                     {count > 0 ? `${count} ${count === 1 ? 'paper' : 'papers'} · पेपर उपलब्ध` : 'Coming soon · जल्द आएगा'}
                   </p>
                 </Link>
@@ -115,24 +100,26 @@ export function Tre4ClassLanding({
         </div>
 
         {selectedLevel === 'CLASS_1_5' && (
-          <div className="space-y-3">
-            <h2 className="text-lg font-semibold tracking-tight">वर्ग 1–5 के पेपर</h2>
+          <div className={styles.list}>
+            <h2 className={styles.groupTitle}>वर्ग 1–5 के पेपर</h2>
             {class15Papers.length > 0 ? (
               class15Papers.map((paper) => (
                 <Link
                   key={paper.slug}
                   href={`/paid/paper/${paper.slug}` as Route}
-                  className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-slate-200"
+                  className={`${styles.card} ${styles.rowCard}`}
                 >
-                  <div>
-                    <p className="font-semibold">Paper {paper.seriesNumber} · पेपर {paper.seriesNumber}</p>
-                    <p className="mt-1 text-sm text-slate-600">भाषा + सामान्य अध्ययन · 150 प्रश्न · 150 मिनट</p>
+                  <div className={styles.rowTop}>
+                    <div>
+                      <p className={styles.cardLabel}>Paper {paper.seriesNumber} · पेपर {paper.seriesNumber}</p>
+                      <p className={styles.cardMeta}>भाषा + सामान्य अध्ययन · 150 प्रश्न · 150 मिनट</p>
+                    </div>
+                    <span className={styles.cardFoot}>खोलें</span>
                   </div>
-                  <span className="text-sm font-semibold">खोलें</span>
                 </Link>
               ))
             ) : (
-              <p className="rounded-2xl bg-white p-4 text-sm text-slate-600 ring-1 ring-slate-200">
+              <p className={styles.panel}>
                 वर्ग 1–5 का पूरा पेपर जल्द आएगा। नीचे फ्री प्रैक्टिस से तैयारी जारी रख सकते हो।
               </p>
             )}
@@ -140,32 +127,32 @@ export function Tre4ClassLanding({
         )}
 
         {selectedLevel && selectedLevel !== 'CLASS_1_5' && (
-          <div className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-            <h2 className="text-lg font-semibold tracking-tight">
+          <div className={styles.panel}>
+            <h2 className={styles.groupTitle}>
               {PAPER_LEVEL_LABELS[selectedLevel].hi} के विषय
             </h2>
-            <p className="mt-1 text-sm text-slate-600">विषय चुनें। हर विषय पेपर 150 प्रश्न · 150 मिनट का है।</p>
+            <p className={styles.lead}>विषय चुनें। हर विषय पेपर 150 प्रश्न · 150 मिनट का है।</p>
             {subjectGroups.length > 0 && (
-              <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3">
+              <div className={styles.subjectGrid}>
                 {subjectGroups.map((subject) => (
                   <Link
                     key={subject.slug}
                     href={paidSeriesHref(selectedLevel, subject.slug) as Route}
-                    className="rounded-2xl bg-slate-900 p-4 text-white"
+                    className={styles.card}
                   >
-                    <p className="font-semibold">{subject.label}</p>
-                    <p className="mt-1 text-xs text-white/70">{subject.labelHi}</p>
-                    <p className="mt-1 text-xs text-white/70">{subject.papers.length} {subject.papers.length === 1 ? 'paper' : 'papers'} · Open series</p>
+                    <p className={styles.cardLabel}>{subject.label}</p>
+                    <p className={styles.cardMeta}>{subject.labelHi}</p>
+                    <p className={styles.cardFoot}>{subject.papers.length} {subject.papers.length === 1 ? 'paper' : 'papers'} · Open series</p>
                   </Link>
                 ))}
               </div>
             )}
             {comingSoonSubjects.length > 0 && (
-              <details className="mt-4 rounded-2xl bg-slate-50 px-4 py-3">
-                <summary className="cursor-pointer text-sm font-medium text-slate-700">
+              <details className="mt-4">
+                <summary className={styles.cardMeta}>
                   {comingSoonSubjects.length} विषय जल्द आएंगे
                 </summary>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                <p className={styles.lead}>
                   {comingSoonSubjects.map((subject) => subject.labelHi).join(', ')}
                 </p>
               </details>
@@ -174,12 +161,11 @@ export function Tre4ClassLanding({
         )}
 
         {!selectedLevel && fullPapers.length > 0 && (
-          <p className="text-sm text-slate-600">
+          <p className={styles.lead}>
             उपलब्ध पेपर:{' '}
             {Array.from(new Set(fullPapers.map((paper) => tre4SubjectsByCategory[paper.subject]?.labelHi ?? paper.subject))).join(' · ')}
           </p>
         )}
-      </div>
-    </section>
+    </CinematicPage>
   );
 }

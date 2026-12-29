@@ -1,5 +1,7 @@
 import { Metadata } from 'next';
 import { siteConfig } from '@/content/site';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -9,9 +11,12 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <section className="container pt-10 pb-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
-      <div className="prose mt-6 max-w-3xl">
+    <CinematicPage
+      kicker="Legal · नीति"
+      title="Privacy Policy"
+      subtitle="What GAUSI collects and how it is used."
+    >
+      <div className={`${styles.prosePanel} prose`}>
         <p>
           We value your privacy. This policy explains what {siteConfig.name} collects
           and how it is used.
@@ -43,6 +48,6 @@ export default function PrivacyPage() {
           {siteConfig.contact.phone}.
         </p>
       </div>
-    </section>
+    </CinematicPage>
   );
 }

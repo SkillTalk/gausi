@@ -6,15 +6,17 @@
   overflow: hidden;
   color: #f8fafc;
   background:
-    radial-gradient(1200px 700px at 50% -10%, rgba(251, 191, 36, 0.28), transparent 55%),
-    radial-gradient(900px 600px at 90% 20%, rgba(56, 189, 248, 0.2), transparent 50%),
-    radial-gradient(800px 500px at 10% 80%, rgba(99, 102, 241, 0.24), transparent 55%),
-    #05070d;
+    radial-gradient(1200px 700px at 50% -10%, rgba(234, 199, 115, 0.28), transparent 55%),
+    radial-gradient(900px 600px at 90% 20%, rgba(71, 118, 208, 0.28), transparent 50%),
+    radial-gradient(800px 500px at 10% 80%, rgba(43, 191, 145, 0.16), transparent 55%),
+    #08111f;
 }
 
 .grain,
 .vignette,
-.beam {
+.beam,
+.beamAlt,
+.gridGlow {
   pointer-events: none;
   position: absolute;
   inset: 0;
@@ -31,52 +33,109 @@
 }
 
 .beam {
-  background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.05) 42%, transparent 58%);
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.08) 42%, transparent 58%);
   transform: translateX(-8%);
   animation: sweep 14s ease-in-out infinite;
+}
+
+.beamAlt {
+  background: linear-gradient(245deg, transparent 28%, rgba(234, 199, 115, 0.08) 48%, transparent 64%);
+  animation: sweepAlt 18s ease-in-out infinite;
+}
+
+.gridGlow {
+  opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at center, black 20%, transparent 78%);
+  animation: gridDrift 22s linear infinite;
 }
 
 .orb {
   pointer-events: none;
   position: absolute;
   border-radius: 999px;
-  filter: blur(40px);
-  opacity: 0.55;
+  filter: blur(42px);
+  opacity: 0.72;
   animation: drift 16s ease-in-out infinite;
 }
 
 .orbA {
-  width: 280px;
-  height: 280px;
+  width: 320px;
+  height: 320px;
   top: 8%;
   left: -40px;
-  background: rgba(251, 191, 36, 0.28);
+  background: rgba(234, 199, 115, 0.34);
 }
 
 .orbB {
-  width: 340px;
-  height: 340px;
+  width: 380px;
+  height: 380px;
   right: -80px;
   top: 28%;
-  background: rgba(56, 189, 248, 0.22);
+  background: rgba(71, 118, 208, 0.32);
   animation-delay: -6s;
 }
 
 .orbC {
-  width: 260px;
-  height: 260px;
+  width: 280px;
+  height: 280px;
   left: 38%;
   bottom: 8%;
-  background: rgba(129, 140, 248, 0.2);
+  background: rgba(43, 191, 145, 0.22);
   animation-delay: -11s;
+}
+
+.orbD {
+  width: 220px;
+  height: 220px;
+  right: 18%;
+  bottom: 18%;
+  background: rgba(234, 199, 115, 0.18);
+  animation-delay: -3s;
+  animation-duration: 19s;
 }
 
 .shell {
   position: relative;
   z-index: 2;
-  width: min(1120px, calc(100% - 32px));
+  width: 100%;
+}
+
+.pageInner {
+  width: min(1180px, calc(100% - 24px));
   margin: 0 auto;
-  padding: 22px 0 56px;
+  padding: 18px 0 56px;
+}
+
+.prosePanel {
+  margin-top: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
+  padding: 22px 24px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(18px);
+}
+
+.pageGrid {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.pageGridTwo {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.pageStack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 8px;
 }
 
 .topbar {
@@ -454,9 +513,13 @@
 .stageLight {
   color: #0f172a;
   background:
-    radial-gradient(1000px 600px at 50% -10%, rgba(251, 191, 36, 0.18), transparent 55%),
-    radial-gradient(800px 500px at 90% 10%, rgba(56, 189, 248, 0.12), transparent 50%),
-    #f4f6fb;
+    radial-gradient(1000px 600px at 50% -10%, rgba(234, 199, 115, 0.22), transparent 55%),
+    radial-gradient(800px 500px at 90% 10%, rgba(49, 94, 181, 0.14), transparent 50%),
+    #f5f7fc;
+}
+
+.stageLight .gridGlow {
+  opacity: 0.28;
 }
 
 .stageLight .vignette {
@@ -526,6 +589,12 @@
   color: #334155;
 }
 
+.stageLight .prosePanel {
+  border-color: rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.78);
+  color: #0f172a;
+}
+
 @keyframes drift {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(24px, -18px, 0) scale(1.08); }
@@ -534,6 +603,16 @@
 @keyframes sweep {
   0%, 100% { transform: translateX(-10%); opacity: 0.35; }
   50% { transform: translateX(10%); opacity: 0.7; }
+}
+
+@keyframes sweepAlt {
+  0%, 100% { transform: translateX(8%); opacity: 0.25; }
+  50% { transform: translateX(-12%); opacity: 0.65; }
+}
+
+@keyframes gridDrift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 72px 72px, 72px 72px; }
 }
 
 @media (min-width: 900px) {
@@ -549,10 +628,16 @@
   .subjectGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .pageGridTwo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .beam,
+  .beamAlt,
+  .gridGlow,
   .orb {
     animation: none;
   }

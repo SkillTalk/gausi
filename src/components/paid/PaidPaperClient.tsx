@@ -7,6 +7,8 @@ import { PaidLogin } from '@/components/PaidLogin';
 import { PAPER_LEVEL_LABELS, PAPER_LEVELS, paidSeriesHref, type PaperLevel } from '@/content/exams/tre4/paper';
 import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import { difficultyLabelHi, languageLabelHi, seriesPaperName } from '@/lib/paid/paper-series';
+import { CinematicPage } from '@/components/home/CinematicPage';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 function seriesBackHref(test: { subject: string; paperLevel: string | null }): Route {
   const subject = tre4SubjectsByCategory[test.subject];
@@ -139,52 +141,41 @@ export function PaidPaperClient({
   };
 
   return (
-    <div className="container py-10 max-w-2xl mx-auto">
-      <Link href={seriesBackHref(paper)} className="text-sm text-slate-600">
-        ← टेस्ट सीरीज
-      </Link>
-      <p className="text-xs font-semibold text-brand-700 mt-4">
-        {paper.paperLevel && (PAPER_LEVELS as readonly string[]).includes(paper.paperLevel)
-          ? `${PAPER_LEVEL_LABELS[paper.paperLevel as PaperLevel].en} · `
-          : ''}
-        {paper.subject}
-      </p>
-      <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{displayName.en}</h1>
-      <p className="text-sm text-slate-600 mt-1">{displayName.hi}</p>
-      <p className="text-sm text-slate-600 mt-3">
-        {difficultyLabelHi(paper.difficulty)}
-        {languageLabelHi(paper.paperLanguage) ? ` · ${languageLabelHi(paper.paperLanguage)}` : ''}
-        {' · '}
-        ₹{paper.priceRupees} · {paper.questionCount} प्रश्न · {paper.durationMinutes} मिनट · {paper.accessDays} दिन एक्सेस
-      </p>
-
+    <CinematicPage
+      kicker={`${paper.paperLevel && (PAPER_LEVELS as readonly string[]).includes(paper.paperLevel) ? `${PAPER_LEVEL_LABELS[paper.paperLevel as PaperLevel].en} · ` : ''}${paper.subject}`}
+      title={displayName.en}
+      subtitle={displayName.hi}
+      lead={`${difficultyLabelHi(paper.difficulty)}${languageLabelHi(paper.paperLanguage) ? ` · ${languageLabelHi(paper.paperLanguage)}` : ''} · ₹${paper.priceRupees} · ${paper.questionCount} प्रश्न · ${paper.durationMinutes} मिनट · ${paper.accessDays} दिन एक्सेस`}
+      backHref={seriesBackHref(paper)}
+      backLabel="← टेस्ट सीरीज"
+    >
       {!access && !error && (
-        <p className="mt-6 text-sm text-slate-600" role="status">
+        <p className={styles.lead} role="status">
           खरीद की स्थिति जाँच रहे हैं…
         </p>
       )}
       {error && !access && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
       {access?.hasAccess ? (
-        <div className="card p-6 mt-6">
+        <div className={styles.panel}>
           <p className="text-green-700 font-semibold">इस पेपर का एक्सेस आपके पास है।</p>
           {access.expiresAt && (
-            <p className="text-sm text-slate-600 mt-1">
+            <p className={styles.cardMeta}>
               एक्सेस {new Date(access.expiresAt).toLocaleString('hi-IN')} तक
             </p>
           )}
-          <Link href={`/tre4/${paper.slug}/instructions`} className="btn-primary inline-flex mt-4">
+          <Link href={`/tre4/${paper.slug}/instructions`} className={`${styles.primary} inline-flex mt-4`}>
             पेपर शुरू करें
           </Link>
         </div>
       ) : access && !access.signedIn ? (
-        <div className="mt-8">
+        <div className={styles.panel}>
           <PaidLogin onSuccess={() => void load()} />
         </div>
       ) : access ? (
-        <div className="card p-6 mt-6">
-          <p className="text-sm text-slate-600 mb-3">साइन इन: {access.email}</p>
-          <label className="block text-sm font-semibold text-slate-700 mb-1.5">मोबाइल नंबर</label>
+        <div className={styles.panel}>
+          <p className={styles.cardMeta}>साइन इन: {access.email}</p>
+          <label className="block text-sm font-semibold mt-3 mb-1.5">मोबाइल नंबर</label>
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -193,11 +184,11 @@ export function PaidPaperClient({
             inputMode="numeric"
           />
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-          <button onClick={() => void buy()} disabled={paying} className="btn-primary w-full mt-4 py-3">
+          <button onClick={() => void buy()} disabled={paying} className={`${styles.primary} w-full mt-4 py-3`}>
             {paying ? 'चेकआउट खुल रहा है…' : `₹${paper.priceRupees} भुगतान करें`}
           </button>
         </div>
       ) : null}
-    </div>
+    </CinematicPage>
   );
 }

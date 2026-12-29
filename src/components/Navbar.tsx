@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Route } from 'next';
 import { siteConfig } from '@/content/site';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 const mobileMenuItems: { href: Route; label: string }[] = [
   { href: '/', label: 'Home' },
@@ -28,6 +29,9 @@ export function Navbar() {
   const pathname = usePathname();
   const menuRef = useRef<HTMLDivElement>(null);
   const isExamTest = EXAM_TEST_RE.test(pathname);
+  const isCinematicDemo = pathname.startsWith('/preview/cinematic');
+  const isCinematicPage = pathname === '/' || pathname === '/tre4/daily' || pathname.startsWith('/tre4/topics');
+  const { theme, setTheme } = useTheme();
 
   // Close menu on route change
   useEffect(() => {
@@ -54,12 +58,14 @@ export function Navbar() {
 
   // Suppress the public site nav on the active exam page — all hooks must run
   // above this return to satisfy the Rules of Hooks.
-  if (isExamTest) return null;
+  if (isExamTest || isCinematicDemo) return null;
 
   return (
     <header
       ref={menuRef}
-      className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur"
+      className={`sticky top-0 z-40 border-b shadow-sm backdrop-blur ${
+        isCinematicPage ? 'cinematic-chrome' : 'border-slate-200 bg-white/95'
+      }`}
     >
       <div className="container flex h-14 sm:h-16 items-center justify-between">
         {/* Logo — square icon on mobile, horizontal logo on desktop */}
@@ -81,7 +87,7 @@ export function Navbar() {
                     width={240}
                     height={120}
                     sizes="(max-width: 767px) 0px, 200px"
-                    className="hidden md:block h-11 w-auto"
+                    className="cinematic-logo-desktop hidden md:block h-11 w-auto"
                     priority
                   />
         </Link>
@@ -104,6 +110,26 @@ export function Navbar() {
 
         {/* Right side */}
         <div className="flex items-center gap-2">
+          {isCinematicPage && (
+            <div className="inline-flex rounded-full border border-slate-300/70 p-0.5 text-xs font-semibold" role="group" aria-label="Display mode">
+              <button
+                type="button"
+                aria-pressed={theme === 'dark'}
+                onClick={() => setTheme('dark')}
+                className={`rounded-full px-2.5 py-1 ${theme === 'dark' ? 'bg-white !text-slate-900' : 'text-slate-700'}`}
+              >
+                Dark
+              </button>
+              <button
+                type="button"
+                aria-pressed={theme === 'light'}
+                onClick={() => setTheme('light')}
+                className={`rounded-full px-2.5 py-1 ${theme === 'light' ? 'bg-slate-900 !text-white' : '!text-white'}`}
+              >
+                Normal
+              </button>
+            </div>
+          )}
           {/* Desktop CTAs — hidden below md */}
           <Link
             href={siteConfig.cta.secondary.href}
@@ -125,7 +151,11 @@ export function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((o) => !o)}
-            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 hover:text-brand-700 hover:bg-slate-100 transition-colors"
+            className={`md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg transition-colors ${
+              isCinematicPage && theme === 'dark'
+                ? 'text-white hover:bg-white/10'
+                : 'text-slate-600 hover:text-brand-700 hover:bg-slate-100'
+            }`}
           >
             {menuOpen ? (
               /* X icon */
@@ -149,7 +179,11 @@ export function Navbar() {
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="md:hidden border-t border-slate-100 bg-white shadow-lg"
+          className={`md:hidden border-t shadow-lg ${
+            isCinematicPage && theme === 'dark'
+              ? 'border-white/10 bg-[#05070d]'
+              : 'border-slate-100 bg-white'
+          }`}
         >
           <nav className="container py-3 flex flex-col gap-0.5" aria-label="Mobile navigation">
             {mobileMenuItems.map((item) => (
@@ -159,8 +193,12 @@ export function Navbar() {
                 onClick={() => setMenuOpen(false)}
                 className={`block px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   pathname === item.href
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'text-slate-700 hover:bg-slate-50 hover:text-brand-700'
+                    ? isCinematicPage && theme === 'dark'
+                      ? 'bg-white/10 text-white'
+                      : 'bg-brand-50 text-brand-700'
+                    : isCinematicPage && theme === 'dark'
+                      ? 'text-slate-100 hover:bg-white/10 hover:text-white'
+                      : 'text-slate-700 hover:bg-slate-50 hover:text-brand-700'
                 }`}
               >
                 {item.label}

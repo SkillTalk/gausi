@@ -6,6 +6,7 @@ import { Footer } from '@/components/Footer';
 import { siteConfig } from '@/content/site';
 import { PageTransition } from '@/components/PageTransition';
 import { Analytics } from '@/components/Analytics';
+import { ThemeProvider, THEME_BOOTSTRAP } from '@/components/theme/ThemeProvider';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -64,8 +65,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   };
 
   return (
-    <html lang="hi">
+    <html lang="hi" suppressHydrationWarning>
       <body className={inter.className}>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <ThemeProvider>
         <Analytics />
         <script
           type="application/ld+json"
@@ -76,6 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PageTransition>{children}</PageTransition>
         </main>
         <Footer />
+        </ThemeProvider>
       </body>
     </html>
   );

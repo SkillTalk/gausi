@@ -14,6 +14,9 @@ import {
 } from '@/content/exams/tre4/paper';
 import { tre4SubjectSeries } from '@/content/exams/tre4/subjects';
 import { difficultyLabelHi, languageLabelHi, sortPaperSeries } from '@/lib/paid/paper-series';
+import { CinematicStage } from '@/components/home/CinematicStage';
+import { resetTiltCard, tiltCard } from '@/components/home/cinematic-tilt';
+import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export type HomeFreeTest = {
   id: string;
@@ -237,56 +240,53 @@ export function HomeClient({
   const latestIsToday = latestTest?.date === todayInIndia();
 
   return (
-    <div className="bg-[#F4F6FB] pb-10 text-slate-900">
-      <div className="container space-y-5 py-5 sm:py-7">
-        <section className="rounded-3xl bg-slate-900 px-5 py-6 text-white sm:px-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-200">Bihar · BPSC TRE 4</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+    <CinematicStage>
+        <section className={styles.hero}>
+          <div>
+          <p className={styles.kicker}>Bihar · BPSC TRE 4</p>
+          <h1 className={styles.title}>
             BPSC TRE 4 Mock Test
+            <span>वर्ग चुनो, पूरा पेपर खोलो</span>
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
+          <p className={styles.lead}>
             Class 1–5, 6–8, 9–10 and 11–12 full papers: {FULL_PAPER_QUESTIONS} questions, {FULL_PAPER_MARKS} marks, {FULL_PAPER_MINUTES} minutes.
           </p>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
+          <p className={styles.lead}>
             अपना वर्ग चुनें। पूरा पेपर {FULL_PAPER_QUESTIONS} प्रश्न, {FULL_PAPER_MARKS} अंक और {FULL_PAPER_MINUTES} मिनट का है। फ्री प्रैक्टिस भी यहीं से शुरू कर सकते हो।
           </p>
-          <div className="mt-5 grid grid-cols-3 gap-2 text-center sm:max-w-md">
+          <div className={styles.actions}>
+            <a href="#choose-class" className={styles.primary}>
+              Choose class · वर्ग चुनें
+            </a>
+            <a href="#free-practice" className={styles.ghost}>
+              Free practice · फ्री प्रैक्टिस
+            </a>
+          </div>
+          </div>
+          <div className={styles.metrics}>
             {[
               [String(FULL_PAPER_QUESTIONS), 'Questions · प्रश्न'],
               [String(FULL_PAPER_MINUTES), 'Minutes · मिनट'],
               [String(FULL_PAPER_MARKS), 'Marks · अंक'],
             ].map(([value, label]) => (
-              <div key={label} className="rounded-2xl bg-white/10 px-2 py-3">
-                <p className="text-xl font-semibold">{value}</p>
-                <p className="text-[11px] text-white/70">{label}</p>
+              <div key={label} className={styles.metric}>
+                <strong>{value}</strong>
+                <span>{label}</span>
               </div>
             ))}
-          </div>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <a
-              href="#choose-class"
-              className="inline-flex h-12 items-center justify-center rounded-2xl bg-white px-5 text-sm font-semibold text-slate-900"
-            >
-              Choose class · वर्ग चुनें
-            </a>
-            <a
-              href="#free-practice"
-              className="inline-flex h-12 items-center justify-center rounded-2xl bg-white/10 px-5 text-sm font-semibold text-white ring-1 ring-white/20"
-            >
-              Free practice · फ्री प्रैक्टिस
-            </a>
           </div>
         </section>
 
         <section id="choose-class">
-          <div className="mb-3 flex items-end justify-between gap-3">
+          <div className={styles.sectionHead}>
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">Choose your class · अपना वर्ग चुनें</h2>
-              <p className="mt-1 text-sm text-slate-600">Papers are class-wise. पेपर वर्ग के हिसाब से हैं।</p>
+              <h2>Choose your class · अपना वर्ग चुनें</h2>
+              <p>Papers are class-wise. पेपर वर्ग के हिसाब से हैं।</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className={styles.space}>
+          <div className={styles.grid}>
             {PAPER_LEVELS.map((item) => {
               const count = papersByClass.get(item) ?? 0;
               const selected = level === item;
@@ -296,113 +296,112 @@ export function HomeClient({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => chooseLevel(item)}
-                  className={`rounded-2xl p-4 text-left ring-1 transition ${
-                    selected
-                      ? 'bg-slate-900 text-white ring-slate-900'
-                      : 'bg-white text-slate-900 ring-slate-200'
-                  }`}
+                  onPointerMove={tiltCard}
+                  onPointerLeave={resetTiltCard}
+                  className={`${styles.card} ${selected ? styles.cardSelected : ''}`}
                 >
-                  <p className="text-base font-semibold">{PAPER_LEVEL_LABELS[item].hi}</p>
-                  <p className={`mt-1 text-xs ${selected ? 'text-white/70' : 'text-slate-600'}`}>
-                    {PAPER_LEVEL_LABELS[item].en}
-                  </p>
-                  <p className={`mt-4 text-xs font-medium ${selected ? 'text-amber-200' : 'text-slate-600'}`}>
+                  <div className={styles.cardLabel}>{PAPER_LEVEL_LABELS[item].hi}</div>
+                  <div className={styles.cardMeta}>{PAPER_LEVEL_LABELS[item].en}</div>
+                  <div className={styles.cardFoot}>
                     {count > 0 ? `${count} ${count === 1 ? 'paper' : 'papers'} · पेपर उपलब्ध` : 'Coming soon · जल्द आएगा'}
-                  </p>
+                  </div>
                 </button>
               );
             })}
           </div>
+          </div>
         </section>
 
         {level && (
-          <section className="space-y-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-600">{selectedClassLabel}</p>
-              <h2 className="mt-1 text-lg font-semibold tracking-tight">Paid papers for this class · इस वर्ग के पेड पेपर</h2>
+          <section className={styles.panel}>
+            <div className={styles.sectionHead} style={{ marginTop: 0 }}>
+              <div>
+              <p className={styles.kicker}>{selectedClassLabel}</p>
+              <h2>Paid papers for this class · इस वर्ग के पेड पेपर</h2>
+              </div>
             </div>
 
             {classFullPapers.length > 0
               ? classFullPapers.map((paper) => (
-                  <article key={paper.slug} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">Full paper · पूरा पेपर</p>
-                      <p className="text-sm font-semibold">{rupees(paper.pricePaise)}</p>
+                  <article key={paper.slug} className={`${styles.card} ${styles.rowCard}`}>
+                    <div className={styles.rowTop}>
+                      <p className={styles.kicker}>Full paper · पूरा पेपर</p>
+                      <p className={styles.cardFoot}>{rupees(paper.pricePaise)}</p>
                     </div>
-                    <h3 className="mt-3 text-xl font-semibold leading-snug tracking-tight">
+                    <h3 className={styles.cardLabel}>
                       Paper {paper.seriesNumber} · पेपर {paper.seriesNumber}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-600">{paper.titleHi || paper.title}</p>
-                    <p className="mt-3 text-sm text-slate-600">
+                    <p className={styles.cardMeta}>{paper.titleHi || paper.title}</p>
+                    <p className={styles.cardMeta}>
                       {difficultyLabelHi(paper.difficultyLabel)}
                       {languageLabelHi(paper.paperLanguage) ? ` · ${languageLabelHi(paper.paperLanguage)}` : ''}
                       {' · '}
                       {paper.totalQuestions} प्रश्न · {paper.durationMinutes} मिनट · {FULL_PAPER_MARKS} अंक
                     </p>
-                    <Link
-                      href={`/paid/paper/${paper.slug}`}
-                      className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-slate-900 text-base font-semibold text-white hover:bg-black"
-                    >
+                    <Link href={`/paid/paper/${paper.slug}`} className={styles.primary}>
                       Open paper · पेपर खोलें · {rupees(paper.pricePaise)}
                     </Link>
                   </article>
                 ))
               : papersForLevel.length === 0 && (
-                  <div className="rounded-3xl bg-white p-5 ring-1 ring-slate-200">
-                    <h3 className="text-lg font-semibold">{selectedClassLabel} के पेपर अभी नहीं हैं</h3>
-                    <p className="mt-1 text-sm text-slate-600">
+                  <div>
+                    <h3 className={styles.cardLabel}>{selectedClassLabel} के पेपर अभी नहीं हैं</h3>
+                    <p className={styles.lead}>
                       यह पेपर {FULL_PAPER_QUESTIONS} प्रश्न और {FULL_PAPER_MINUTES} मिनट का होगा। नीचे फ्री प्रैक्टिस से तैयारी जारी रख सकते हो।
                     </p>
-                    <a
-                      href="#free-practice"
-                      className="mt-4 inline-flex h-11 items-center justify-center rounded-2xl bg-slate-900 px-4 text-sm font-semibold text-white"
-                    >
+                    <a href="#free-practice" className={styles.primary}>
                       फ्री प्रैक्टिस खोलें
                     </a>
                   </div>
                 )}
 
             {level !== 'CLASS_1_5' && classSubjectGroups.length + leftoverSubjectPapers.length > 0 && (
-              <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <h3 className="text-base font-semibold tracking-tight">Subject papers · विषयवार पूरे पेपर</h3>
-                <p className="mt-1 text-sm text-slate-600">
+              <div>
+                <h3 className={styles.groupTitle}>Subject papers · विषयवार पूरे पेपर</h3>
+                <p className={styles.lead}>
                   {selectedClassLabel} के अंदर विषय चुनें। हर विषय पेपर भी 150 प्रश्न · 150 मिनट का है।
                 </p>
 
-                <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3">
+                <div className={styles.space}>
+                <div className={styles.subjectGrid}>
                   {classSubjectGroups.map((subject) => (
                     <Link
                       key={subject.slug}
                       href={paidSeriesHref(level, subject.slug) as Route}
-                      className="rounded-2xl bg-slate-900 p-4 text-white"
+                      className={styles.card}
+                      onPointerMove={tiltCard}
+                      onPointerLeave={resetTiltCard}
                     >
-                      <p className="font-semibold">{subject.label}</p>
-                      <p className="mt-1 text-xs text-white/70">{subject.labelHi}</p>
-                      <p className="mt-1 text-xs text-white/70">
+                      <div className={styles.cardLabel}>{subject.label}</div>
+                      <div className={styles.cardMeta}>{subject.labelHi}</div>
+                      <div className={styles.cardFoot}>
                         {subject.papers.length} {subject.papers.length === 1 ? 'paper' : 'papers'} · {minPriceLabel(subject.papers)} से
-                      </p>
+                      </div>
                     </Link>
                   ))}
                   {leftoverSubjectPapers.map((paper) => (
                     <Link
                       key={paper.slug}
                       href={`/paid/paper/${paper.slug}` as Route}
-                      className="rounded-2xl bg-slate-900 p-4 text-white"
+                      className={styles.card}
+                      onPointerMove={tiltCard}
+                      onPointerLeave={resetTiltCard}
                     >
-                      <p className="font-semibold">{paper.subject}</p>
-                      <p className="mt-1 text-xs text-white/70">
+                      <div className={styles.cardLabel}>{paper.subject}</div>
+                      <div className={styles.cardMeta}>
                         Paper {paper.seriesNumber} · पेपर {paper.seriesNumber} · {rupees(paper.pricePaise)}
-                      </p>
+                      </div>
                     </Link>
                   ))}
                 </div>
+                </div>
 
                 {comingSoonSubjects.length > 0 && (
-                  <details className="mt-4 rounded-2xl bg-slate-50 px-4 py-3">
-                    <summary className="cursor-pointer text-sm font-medium text-slate-700">
+                  <details className={styles.panel}>
+                    <summary className={styles.cardMeta}>
                       {comingSoonSubjects.length} विषय जल्द आएंगे
                     </summary>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    <p className={styles.lead}>
                       {comingSoonSubjects.map((subject) => subject.labelHi).join(', ')}
                     </p>
                   </details>
@@ -411,100 +410,100 @@ export function HomeClient({
             )}
 
             {level === 'CLASS_1_5' && classFullPapers.length > 0 && (
-              <p className="text-sm text-slate-600">
+              <p className={styles.lead}>
                 वर्ग 1–5 का पेपर भाषा + सामान्य अध्ययन का है। इसमें अलग विषय पेपर नहीं होता।
               </p>
             )}
           </section>
         )}
 
-        <p className="text-sm text-slate-600">
-          <Link href="/tre4" className="font-medium text-brand-700">Class-wise TRE 4 mock tests</Link>
+        <p className={styles.lead}>
+          <Link href="/tre4">Class-wise TRE 4 mock tests</Link>
           {' · '}
-          <Link href="/paid" className="font-medium text-brand-700">Paid full papers</Link>
+          <Link href="/paid">Paid full papers</Link>
           {' · '}
-          <Link href="/tre4/daily" className="font-medium text-brand-700">Free practice tests</Link>
+          <Link href="/tre4/daily">Free practice tests</Link>
         </p>
 
-        <section id="free-practice" className="space-y-4 border-t border-slate-200 pt-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Free for everyone · सभी के लिए</p>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight">Free practice · फ्री प्रैक्टिस</h2>
-            <p className="mt-1 text-sm text-slate-600">
+        <section id="free-practice" className={styles.panel}>
+          <div className={styles.sectionHead} style={{ marginTop: 0 }}>
+            <div>
+            <p className={styles.kicker}>Free for everyone · सभी के लिए</p>
+            <h2>Free practice · फ्री प्रैक्टिस</h2>
+            <p>
               Daily tests, topics, and older free papers. No class selection needed. डेली टेस्ट और टॉपिक यहीं हैं।
             </p>
+            </div>
           </div>
 
           {resume && (
-            <Link
-              href={resume.href}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-amber-800">अधूरा टेस्ट</p>
-                <p className="truncate text-sm font-semibold text-slate-900">{resume.title}</p>
+            <Link href={resume.href} className={`${styles.card} ${styles.rowCard}`}>
+              <div className={styles.rowTop}>
+                <div>
+                  <p className={styles.kicker}>अधूरा टेस्ट</p>
+                  <p className={styles.cardLabel}>{resume.title}</p>
+                </div>
+                <span className={styles.cardFoot}>जारी रखें</span>
               </div>
-              <span className="shrink-0 text-sm font-semibold text-amber-900">जारी रखें</span>
             </Link>
           )}
 
           {latestTest && (
-            <article className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
+            <article className={`${styles.card} ${styles.rowCard}`}>
+              <div className={styles.rowTop}>
+                <p className={styles.kicker}>
                   {latestIsToday ? 'आज का फ्री टेस्ट' : 'नया फ्री टेस्ट'}
                 </p>
-                <p className="text-xs font-medium text-slate-600">
+                <p className={styles.cardMeta}>
                   {formatHindiDate(latestTest.date)} · {latestTest.totalQuestions} प्रश्न · {latestTest.durationMinutes} मिनट
                 </p>
               </div>
-              <h3 className="mt-3 text-xl font-semibold leading-snug tracking-tight">{latestTest.titleHi}</h3>
-              <p className="mt-1 text-sm text-slate-600">{latestTest.title}</p>
-              <Link
-                href={startHref}
-                className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-brand-600 text-base font-semibold text-white hover:bg-brand-700"
-              >
+              <h3 className={styles.cardLabel}>{latestTest.titleHi}</h3>
+              <p className={styles.cardMeta}>{latestTest.title}</p>
+              <Link href={startHref} className={styles.primary}>
                 Start free test · फ्री टेस्ट शुरू करें
               </Link>
             </article>
           )}
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Link href="/tre4/daily" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">Daily tests</p>
-              <p className="mt-1 text-sm text-slate-600">सभी फ्री पेपर</p>
+          <div className={styles.space}>
+          <div className={styles.grid}>
+            <Link href="/tre4/daily" className={styles.card} onPointerMove={tiltCard} onPointerLeave={resetTiltCard}>
+              <div className={styles.cardLabel}>Daily tests</div>
+              <div className={styles.cardMeta}>सभी फ्री पेपर</div>
             </Link>
-            <Link href="/tre4/topics" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">Topics</p>
-              <p className="mt-1 text-sm text-slate-600">कमजोर विषय</p>
+            <Link href="/tre4/topics" className={styles.card} onPointerMove={tiltCard} onPointerLeave={resetTiltCard}>
+              <div className={styles.cardLabel}>Topics</div>
+              <div className={styles.cardMeta}>कमजोर विषय</div>
             </Link>
-            <Link href="/tre4/history" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">Attempts</p>
-              <p className="mt-1 text-sm text-slate-600">पिछला स्कोर</p>
+            <Link href="/tre4/history" className={styles.card} onPointerMove={tiltCard} onPointerLeave={resetTiltCard}>
+              <div className={styles.cardLabel}>Attempts</div>
+              <div className={styles.cardMeta}>पिछला स्कोर</div>
             </Link>
-            <Link href="/tre4/revision" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-              <p className="font-semibold">Revision</p>
-              <p className="mt-1 text-sm text-slate-600">गलत प्रश्न</p>
+            <Link href="/tre4/revision" className={styles.card} onPointerMove={tiltCard} onPointerLeave={resetTiltCard}>
+              <div className={styles.cardLabel}>Revision</div>
+              <div className={styles.cardMeta}>गलत प्रश्न</div>
             </Link>
+          </div>
           </div>
 
           {readyTopics.length > 0 && (
-            <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold tracking-tight">Topic practice · टॉपिक प्रैक्टिस</h3>
-                <Link href="/tre4/topics" className="text-sm font-medium text-brand-700">
+            <div>
+              <div className={styles.sectionHead}>
+                <h3 className={styles.groupTitle}>Topic practice · टॉपिक प्रैक्टिस</h3>
+                <Link href="/tre4/topics" className={styles.cardFoot}>
                   सभी
                 </Link>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className={styles.badges}>
                 {readyTopics.map((topic) => (
                   <Link
                     key={topic.id}
                     href={`/tre4/topics?category=${topic.id}` as Route}
-                    className="rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
+                    className={styles.badge}
                   >
                     {topic.label}
-                    <span className="ml-1 text-slate-600">{topic.testCount}</span>
+                    <span> {topic.testCount}</span>
                   </Link>
                 ))}
               </div>
@@ -512,22 +511,22 @@ export function HomeClient({
           )}
 
           {subjects.length > 0 && (
-            <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold tracking-tight">Free subject tests · फ्री विषय टेस्ट</h3>
-                <Link href="/tre4/subjects" className="text-sm font-medium text-brand-700">
+            <div>
+              <div className={styles.sectionHead}>
+                <h3 className={styles.groupTitle}>Free subject tests · फ्री विषय टेस्ट</h3>
+                <Link href="/tre4/subjects" className={styles.cardFoot}>
                   सभी
                 </Link>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className={styles.badges}>
                 {subjects.map((subject) => (
                   <Link
                     key={subject.slug}
                     href={`/tre4/subjects/${subject.slug}` as Route}
-                    className="rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800"
+                    className={styles.badge}
                   >
                     {subject.label}
-                    <span className="ml-1 text-slate-600">{subject.testCount}</span>
+                    <span> {subject.testCount}</span>
                   </Link>
                 ))}
               </div>
@@ -536,35 +535,36 @@ export function HomeClient({
 
           {recentTests.length > 0 && (
             <div>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold tracking-tight">Older free tests · पुराने फ्री टेस्ट</h3>
-                <Link href="/tre4/daily" className="text-sm font-medium text-brand-700">
+              <div className={styles.sectionHead}>
+                <h3 className={styles.groupTitle}>Older free tests · पुराने फ्री टेस्ट</h3>
+                <Link href="/tre4/daily" className={styles.cardFoot}>
                   सभी
                 </Link>
               </div>
-              <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
-                {recentTests.map((test, index) => (
+              <div className={styles.list}>
+                {recentTests.map((test) => (
                   <Link
                     key={test.slug}
                     href={`/tre4/${test.slug}/instructions`}
-                    className={`flex items-center justify-between gap-3 px-4 py-3.5 ${
-                      index > 0 ? 'border-t border-slate-100' : ''
-                    }`}
+                    className={`${styles.card} ${styles.rowCard}`}
+                    onPointerMove={tiltCard}
+                    onPointerLeave={resetTiltCard}
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{test.titleHi || test.title}</p>
-                      <p className="mt-0.5 text-xs text-slate-600">
+                    <div className={styles.rowTop}>
+                    <div>
+                      <p className={styles.cardLabel}>{test.titleHi || test.title}</p>
+                      <p className={styles.cardMeta}>
                         {test.subject} · {test.totalQuestions} प्रश्न · {test.durationMinutes} मिनट
                       </p>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold text-brand-700">खोलें</span>
+                    <span className={styles.cardFoot}>खोलें</span>
+                    </div>
                   </Link>
                 ))}
               </div>
             </div>
           )}
         </section>
-      </div>
-    </div>
+    </CinematicStage>
   );
 }

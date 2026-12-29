@@ -43,7 +43,7 @@ export function CandidateReach() {
   const telegram = `https://t.me/share/url?url=${encodeURIComponent('https://www.gausidigital.com')}&text=${encodeURIComponent(SHARE_TEXT)}`;
 
   return (
-    <section className="border-t border-slate-200 bg-white">
+    <section className="cinematic-reach border-t border-slate-200 bg-white">
       <div className="container max-w-3xl space-y-6 py-8">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">BPSC TRE 4 Mock Test</h2>

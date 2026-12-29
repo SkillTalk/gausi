@@ -10,10 +10,14 @@ const EXAM_TEST_RE = /^\/tre4\/[^/]+\/test$/;
 
 export function Footer() {
   const pathname = usePathname();
-  if (EXAM_TEST_RE.test(pathname)) return null;
+  if (EXAM_TEST_RE.test(pathname) || pathname.startsWith('/preview/cinematic')) return null;
 
   return (
-    <footer className={pathname === '/' ? 'border-t border-slate-300/70 bg-[#ccd7e6]' : 'border-t border-slate-200 bg-white'}>
+    <footer className={
+      pathname === '/' || pathname === '/tre4/daily' || pathname.startsWith('/tre4/topics')
+        ? 'cinematic-footer border-t border-slate-300/70 bg-[#ccd7e6]'
+        : 'border-t border-slate-200 bg-white'
+    }>
       <div className="container py-10 text-sm text-slate-500">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>

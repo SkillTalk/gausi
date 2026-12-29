@@ -17,6 +17,70 @@ body {
   background: var(--background);
 }
 
+html[data-theme='dark'] .cinematic-chrome {
+  background: rgba(5, 7, 13, 0.82);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .cinematic-chrome nav a {
+  color: rgba(248, 250, 252, 0.82);
+}
+
+html[data-theme='dark'] .cinematic-chrome .cinematic-logo-desktop {
+  filter: brightness(0) invert(1);
+}
+
+html[data-theme='dark'] .cinematic-chrome #mobile-menu {
+  background: #05070d;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark'] .cinematic-chrome #mobile-menu a {
+  color: rgba(248, 250, 252, 0.88);
+}
+
+html[data-theme='dark'] .cinematic-chrome #mobile-menu a.bg-brand-50 {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .cinematic-chrome .btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+html[data-theme='light'] .cinematic-chrome {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme='dark'] .cinematic-footer {
+  background: #05070d;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: rgba(226, 232, 240, 0.72);
+}
+
+html[data-theme='dark'] .cinematic-footer a,
+html[data-theme='dark'] .cinematic-footer .text-slate-700,
+html[data-theme='dark'] .cinematic-footer .text-slate-500,
+html[data-theme='dark'] .cinematic-footer .text-slate-600 {
+  color: rgba(226, 232, 240, 0.72);
+}
+
+html[data-theme='dark'] .cinematic-reach {
+  background: #05070d;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] .cinematic-reach h2,
+html[data-theme='dark'] .cinematic-reach h3,
+html[data-theme='dark'] .cinematic-reach p {
+  color: #e2e8f0;
+}
+
 /* ─── Layout helpers ───────────────────────────────────────────────────────── */
 .container {
   @apply mx-auto max-w-container px-4 sm:px-6 lg:px-8;

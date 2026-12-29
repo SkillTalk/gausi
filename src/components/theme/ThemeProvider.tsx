@@ -21,10 +21,10 @@ export function readTheme(): SiteTheme {
       const saved = window.localStorage.getItem(THEME_KEY);
       if (isSiteTheme(saved)) return saved;
     } catch {
-      return 'dark';
+      return 'light';
     }
   }
-  return 'dark';
+  return 'light';
 }
 
 export function applyTheme(theme: SiteTheme) {
@@ -47,7 +47,7 @@ function subscribeTheme(onStoreChange: () => void) {
 }
 
 function getServerTheme(): SiteTheme {
-  return 'dark';
+  return 'light';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -59,4 +59,4 @@ export function useTheme() {
   return { theme, setTheme: applyTheme };
 }
 
-export const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'dark';}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+export const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'light';}catch(e){document.documentElement.dataset.theme='light';}})();`;

@@ -365,6 +365,192 @@ html[data-theme='dark'] .cinematic-footer {
   @apply ring-2 ring-brand-500 ring-offset-1;
 }
 
+/* Exam dark mode uses the same readable surfaces as wrong-answer review. */
+html[data-theme='dark'] .exam-surface {
+  background: #08111f;
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .exam-surface .exam-header,
+html[data-theme='dark'] .exam-surface .bg-white,
+html[data-theme='dark'] .exam-surface .bg-white\/95,
+html[data-theme='dark'] .exam-surface .question-card,
+html[data-theme='dark'] .exam-surface .card {
+  background: rgba(15, 23, 42, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .exam-surface .bg-slate-50,
+html[data-theme='dark'] .exam-surface .bg-slate-100,
+html[data-theme='dark'] .exam-surface .bg-slate-200,
+html[data-theme='dark'] .exam-surface .bg-slate-200\/80,
+html[data-theme='dark'] .exam-surface .bg-slate-200\/70,
+html[data-theme='dark'] .exam-surface .bg-slate-200\/60,
+html[data-theme='dark'] .exam-surface .bg-brand-50,
+html[data-theme='dark'] .exam-surface .bg-purple-50,
+html[data-theme='dark'] .exam-surface .bg-purple-100,
+html[data-theme='dark'] .exam-surface .bg-\[\#F4F6FB\] {
+  background: rgba(23, 38, 62, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-theme='dark'] .exam-surface .hover\:bg-white:hover,
+html[data-theme='dark'] .exam-surface .hover\:bg-slate-200:hover,
+html[data-theme='dark'] .exam-surface .hover\:bg-purple-100:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-theme='dark'] .exam-surface .text-slate-900,
+html[data-theme='dark'] .exam-surface .text-slate-800,
+html[data-theme='dark'] .exam-surface .text-slate-700,
+html[data-theme='dark'] .exam-surface h2,
+html[data-theme='dark'] .exam-surface h3 {
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .exam-surface .text-slate-600,
+html[data-theme='dark'] .exam-surface .text-slate-500,
+html[data-theme='dark'] .exam-surface .text-slate-400 {
+  color: #a9b7cc;
+}
+
+html[data-theme='dark'] .exam-surface .text-brand-600,
+html[data-theme='dark'] .exam-surface .text-brand-700,
+html[data-theme='dark'] .exam-surface .text-brand-900,
+html[data-theme='dark'] .exam-surface .text-indigo-700 {
+  color: #c7d2fe;
+}
+
+html[data-theme='dark'] .exam-surface .text-purple-700 {
+  color: #ddd6fe;
+}
+
+html[data-theme='dark'] .exam-surface .option-row {
+  background: rgba(23, 38, 62, 0.92);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f7fc;
+}
+
+html[data-theme='dark'] .exam-surface .option-row:hover {
+  background: rgba(49, 46, 129, 0.38);
+  border-color: rgba(165, 180, 252, 0.45);
+}
+
+html[data-theme='dark'] .exam-surface .option-row.selected {
+  background: rgba(67, 56, 202, 0.38);
+  border-color: rgba(165, 180, 252, 0.7);
+}
+
+html[data-theme='dark'] .exam-surface .option-row.option-e {
+  background: rgba(120, 53, 15, 0.48);
+  border-color: rgba(252, 211, 77, 0.32);
+}
+
+html[data-theme='dark'] .exam-surface .bg-red-50,
+html[data-theme='dark'] .exam-surface .bg-red-100 {
+  background-color: rgba(127, 29, 29, 0.48) !important;
+  border-color: rgba(252, 165, 165, 0.32) !important;
+}
+
+html[data-theme='dark'] .exam-surface .bg-amber-50,
+html[data-theme='dark'] .exam-surface .bg-amber-100 {
+  background-color: rgba(120, 53, 15, 0.48) !important;
+  border-color: rgba(252, 211, 77, 0.32) !important;
+}
+
+html[data-theme='dark'] .exam-surface .bg-green-50,
+html[data-theme='dark'] .exam-surface .bg-green-100 {
+  background-color: rgba(6, 78, 59, 0.48) !important;
+  border-color: rgba(110, 231, 183, 0.32) !important;
+}
+
+html[data-theme='dark'] .exam-surface .text-red-600,
+html[data-theme='dark'] .exam-surface .text-red-700,
+html[data-theme='dark'] .exam-surface .text-red-800 {
+  color: #fecaca !important;
+}
+
+html[data-theme='dark'] .exam-surface .text-amber-600,
+html[data-theme='dark'] .exam-surface .text-amber-700,
+html[data-theme='dark'] .exam-surface .text-amber-800 {
+  color: #fde68a !important;
+}
+
+html[data-theme='dark'] .exam-surface .text-green-700,
+html[data-theme='dark'] .exam-surface .text-green-800 {
+  color: #bbf7d0 !important;
+}
+
+html[data-theme='dark'] .exam-surface .text-purple-800 {
+  color: #ddd6fe !important;
+}
+
+html[data-theme='dark'] .exam-surface .border-slate-100,
+html[data-theme='dark'] .exam-surface .border-slate-200,
+html[data-theme='dark'] .exam-surface .border-slate-300,
+html[data-theme='dark'] .exam-surface .border-green-200,
+html[data-theme='dark'] .exam-surface .border-red-200,
+html[data-theme='dark'] .exam-surface .border-amber-200,
+html[data-theme='dark'] .exam-surface .border-amber-300,
+html[data-theme='dark'] .exam-surface .border-purple-200 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-theme='dark'] .exam-surface .btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .exam-surface .btn-ghost {
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] .exam-surface .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .exam-surface .palette-bubble.not-visited {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: #cbd5e1;
+}
+
+html[data-theme='dark'] .exam-surface .palette-bubble.not-answered {
+  background: rgba(127, 29, 29, 0.48);
+  border-color: rgba(252, 165, 165, 0.55);
+  color: #fecaca;
+}
+
+html[data-theme='dark'] .exam-surface .palette-bubble.option-e {
+  background: rgba(120, 53, 15, 0.55);
+  border-color: rgba(252, 211, 77, 0.55);
+  color: #fde68a;
+}
+
+html[data-theme='dark'] .exam-surface .palette-bubble.current {
+  --tw-ring-offset-color: #08111f;
+}
+
+html[data-theme='dark'] .exam-surface .exam-theme-switch {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme='dark'] .exam-surface .exam-theme-switch button[aria-pressed='true'] {
+  background: #fff !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='dark'] .exam-surface .exam-theme-switch button[aria-pressed='false'] {
+  color: #e2e8f0;
+}
+
+html[data-theme='light'] .exam-surface .exam-theme-switch button[aria-pressed='false'] {
+  color: #334155;
+}
+
 /* ─── Homepage decorative ───────────────────────────────────────────────────── */
 .blob {
   @apply absolute rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob;

@@ -7,7 +7,7 @@ import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider
 import { paperSeriesNumber } from '@/lib/paid/paper-series';
 import { RecentAttempts } from '@/components/RecentAttempts';
 import { Tre4ClassLanding } from '@/components/tre4/Tre4ClassLanding';
-import { PageLoading } from '@/components/PageLoading';
+import { Tre4ClassLandingClient } from '@/components/tre4/Tre4ClassLandingClient';
 
 // ISR: revalidate every 60 s. Data-level cache in getPublishedDbTests
 // is also tagged 'published-tests' and invalidated immediately on publish/archive.
@@ -46,22 +46,21 @@ export default async function TRE4Page() {
 
   const latestTest = allSorted[0] ?? null;
   const recentTests = allSorted.slice(0, 5);
+  const landingPapers = paidPapers.map((paper) => ({
+    slug: paper.slug,
+    subject: paper.subject,
+    paperLevel: paper.paperLevel,
+    paperFormat: paper.paperFormat,
+    totalQuestions: paper.totalQuestions,
+    durationMinutes: paper.durationMinutes,
+    topic: paper.topic,
+    publishedAt: paper.publishedAt,
+  }));
 
   return (
     <div className="min-h-screen bg-exam-bg">
-      <Suspense fallback={<PageLoading label="वर्ग के पेपर खुल रहे हैं…" />}>
-        <Tre4ClassLanding
-          papers={paidPapers.map((paper) => ({
-            slug: paper.slug,
-            subject: paper.subject,
-            paperLevel: paper.paperLevel,
-            paperFormat: paper.paperFormat,
-            totalQuestions: paper.totalQuestions,
-            durationMinutes: paper.durationMinutes,
-            topic: paper.topic,
-            publishedAt: paper.publishedAt,
-          }))}
-        />
+      <Suspense fallback={<Tre4ClassLanding papers={landingPapers} />}>
+        <Tre4ClassLandingClient papers={landingPapers} />
       </Suspense>
 
       <div className="container py-10 md:py-14 space-y-12">

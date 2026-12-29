@@ -1,8 +1,4 @@
-'use client';
-
-import { useMemo } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
 import {
   FULL_PAPER_MARKS,
@@ -36,11 +32,15 @@ function isFullPaper(paper: Tre4LandingPaper) {
   );
 }
 
-export function Tre4ClassLanding({ papers }: { papers: Tre4LandingPaper[] }) {
-  const searchParams = useSearchParams();
-  const selectedSlug = searchParams.get('varg') ?? undefined;
+export function Tre4ClassLanding({
+  papers,
+  selectedSlug,
+}: {
+  papers: Tre4LandingPaper[];
+  selectedSlug?: string;
+}) {
   const selectedLevel = selectedSlug ? paperLevelFromSlug(selectedSlug) : null;
-  const fullPapers = useMemo(() => papers.filter(isFullPaper), [papers]);
+  const fullPapers = papers.filter(isFullPaper);
 
   const counts = new Map<PaperLevel, number>();
   for (const level of PAPER_LEVELS) counts.set(level, 0);

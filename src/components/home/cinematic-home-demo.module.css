@@ -369,6 +369,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  overflow: visible;
   transform-style: preserve-3d;
 }
 
@@ -445,6 +446,84 @@
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(18px);
 }
+
+.classReveal {
+  scroll-margin-top: 88px;
+  transform-origin: top center;
+  animation: classSlide 480ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+.cardBurst {
+  z-index: 4;
+  overflow: visible;
+  border-color: rgba(96, 165, 250, 0.85);
+  box-shadow:
+    0 0 0 6px rgba(59, 130, 246, 0.18),
+    0 0 34px rgba(59, 130, 246, 0.45),
+    0 28px 70px rgba(0, 0, 0, 0.35);
+}
+
+.grid .card.cardBurst {
+  animation: classBoom 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sparkleBurst {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  z-index: 5;
+}
+
+.boomRing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border-radius: 50%;
+  border: 2px solid rgba(147, 197, 253, 0.95);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.7);
+  animation: boomRing 560ms ease-out forwards;
+}
+
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: #dbeafe;
+  box-shadow: 0 0 10px #60a5fa, 0 0 18px #3b82f6;
+  animation: sparkFly 640ms ease-out forwards;
+}
+
+.spark:nth-child(2) { --dx: 46px; --dy: -28px; }
+.spark:nth-child(3) { --dx: 38px; --dy: 26px; }
+.spark:nth-child(4) { --dx: -42px; --dy: -24px; }
+.spark:nth-child(5) { --dx: -36px; --dy: 30px; }
+.spark:nth-child(6) { --dx: 8px; --dy: -44px; }
+.spark:nth-child(7) { --dx: -6px; --dy: 42px; }
+.spark:nth-child(8) { --dx: 52px; --dy: 4px; }
+.spark:nth-child(9) { --dx: -50px; --dy: 2px; }
+
+.subjectReveal .card {
+  animation: subjectCardIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.subjectReveal .card:nth-child(1) { animation-delay: 40ms; }
+.subjectReveal .card:nth-child(2) { animation-delay: 80ms; }
+.subjectReveal .card:nth-child(3) { animation-delay: 120ms; }
+.subjectReveal .card:nth-child(4) { animation-delay: 160ms; }
+.subjectReveal .card:nth-child(5) { animation-delay: 200ms; }
+.subjectReveal .card:nth-child(6) { animation-delay: 240ms; }
+.subjectReveal .card:nth-child(7) { animation-delay: 280ms; }
+.subjectReveal .card:nth-child(8) { animation-delay: 320ms; }
+.subjectReveal .card:nth-child(9) { animation-delay: 360ms; }
+.subjectReveal .card:nth-child(n + 10) { animation-delay: 400ms; }
 
 .subjectGrid {
   display: grid;
@@ -584,6 +663,18 @@
   background: #fff7ed;
 }
 
+.stageLight .cardBurst {
+  border-color: rgba(37, 99, 235, 0.7);
+  box-shadow:
+    0 0 0 6px rgba(59, 130, 246, 0.16),
+    0 0 28px rgba(37, 99, 235, 0.28);
+}
+
+.stageLight .spark {
+  background: #2563eb;
+  box-shadow: 0 0 10px #3b82f6, 0 0 16px #60a5fa;
+}
+
 .stageLight .badge {
   background: #e2e8f0;
   color: #334155;
@@ -613,6 +704,62 @@
 @keyframes gridDrift {
   from { background-position: 0 0, 0 0; }
   to { background-position: 72px 72px, 72px 72px; }
+}
+
+@keyframes classSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes classBoom {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  38% {
+    transform: translateY(8px) scale(1.035);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes boomRing {
+  from {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes sparkFly {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx, 24px), var(--dy, -24px)) scale(0.35);
+  }
+}
+
+@keyframes subjectCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (min-width: 900px) {
@@ -645,5 +792,17 @@
   .card {
     transition: none;
     transform: none;
+  }
+
+  .classReveal,
+  .subjectReveal .card,
+  .grid .card.cardBurst,
+  .boomRing,
+  .spark {
+    animation: none;
+  }
+
+  .sparkleBurst {
+    display: none;
   }
 }

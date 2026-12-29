@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import {
@@ -177,6 +177,11 @@ export function HomeClient({
 }: Props) {
   const [level, setLevel] = useState<PaperLevel | null>(null);
   const [resume, setResume] = useState<ResumeTarget | null>(null);
+  const [burst, setBurst] = useState<{ level: PaperLevel; id: number } | null>(null);
+  const papersRef = useRef<HTMLElement>(null);
+  const shouldRevealPapers = useRef(false);
+  const burstTimer = useRef<number | null>(null);
+  const [revealTick, setRevealTick] = useState(0);
 
   useEffect(() => {
     const saved =
@@ -190,9 +195,38 @@ export function HomeClient({
   }, [resumeTests]);
 
   function chooseLevel(next: PaperLevel) {
+    shouldRevealPapers.current = true;
     setLevel(next);
     persistClass(next);
+    setRevealTick((tick) => tick + 1);
+    setBurst({ level: next, id: Date.now() });
+    if (burstTimer.current) window.clearTimeout(burstTimer.current);
+    burstTimer.current = window.setTimeout(() => setBurst(null), 720);
   }
+
+  useEffect(() => {
+    return () => {
+      if (burstTimer.current) window.clearTimeout(burstTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!level || !shouldRevealPapers.current) return;
+    const node = papersRef.current;
+    if (!node) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const delay = reduceMotion ? 0 : 240;
+    const timer = window.setTimeout(() => {
+      shouldRevealPapers.current = false;
+      const keepAbove = Math.min(210, Math.round(window.innerHeight * 0.26));
+      const top = node.getBoundingClientRect().top + window.scrollY - 88 - keepAbove;
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: reduceMotion ? 'auto' : 'smooth',
+      });
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [level, revealTick]);
 
   const papersForLevel = useMemo(() => {
     if (!level) return [];
@@ -289,6 +323,7 @@ export function HomeClient({
             {PAPER_LEVELS.map((item) => {
               const count = papersByClass.get(item) ?? 0;
               const selected = level === item;
+              const bursting = burst?.level === item;
               return (
                 <button
                   key={item}
@@ -297,12 +332,29 @@ export function HomeClient({
                   onClick={() => chooseLevel(item)}
                   onPointerMove={tiltCard}
                   onPointerLeave={resetTiltCard}
-                  className={`${styles.card} ${selected ? styles.cardSelected : ''}`}
+                  className={`${styles.card} ${selected ? styles.cardSelected : ''} ${bursting ? styles.cardBurst : ''}`}
                 >
+                  {bursting ? (
+                    <span key={burst.id} className={styles.sparkleBurst} aria-hidden>
+                      <span className={styles.boomRing} />
+                      <span className={styles.spark} />
+                      <span className={styles.spark} />
+                      <span className={styles.spark} />
+                      <span className={styles.spark} />
+                      <span className={styles.spark} />
+                      <span className={styles.spark} />
+                      <span className={styles.spark} />
+                      <span className={styles.spark} />
+                    </span>
+                  ) : null}
                   <div className={styles.cardLabel}>{PAPER_LEVEL_LABELS[item].hi}</div>
                   <div className={styles.cardMeta}>{PAPER_LEVEL_LABELS[item].en}</div>
                   <div className={styles.cardFoot}>
-                    {count > 0 ? `${count} ${count === 1 ? 'paper' : 'papers'} · पेपर उपलब्ध` : 'Coming soon · जल्द आएगा'}
+                    {selected
+                      ? 'खुल गया · नीचे देखें'
+                      : count > 0
+                        ? `${count} ${count === 1 ? 'paper' : 'papers'} · पेपर उपलब्ध`
+                        : 'Coming soon · जल्द आएगा'}
                   </div>
                 </button>
               );
@@ -312,10 +364,10 @@ export function HomeClient({
         </section>
 
         {level && (
-          <section className={styles.panel}>
+          <section key={level} ref={papersRef} className={`${styles.panel} ${styles.classReveal}`}>
             <div className={styles.sectionHead} style={{ marginTop: 0 }}>
               <div>
-              <p className={styles.kicker}>{selectedClassLabel}</p>
+              <p className={styles.kicker}>{selectedClassLabel} · खुल गया</p>
               <h2>Paid papers for this class · इस वर्ग के पेड पेपर</h2>
               </div>
             </div>
@@ -362,7 +414,7 @@ export function HomeClient({
                 </p>
 
                 <div className={styles.space}>
-                <div className={styles.subjectGrid}>
+                <div className={`${styles.subjectGrid} ${styles.subjectReveal}`}>
                   {classSubjectGroups.map((subject) => (
                     <Link
                       key={subject.slug}

@@ -11,6 +11,8 @@
  *
  * New questions must stay unique within the same class and subject series.
  * Duplicate questions are rejected and regenerated before the batch is saved.
+ * Generation prompts send only a short list of already-used facts. Repair calls
+ * send only the rejected question and the question it collided with.
  *
  * If a paper stops mid-way, the next Generate click resumes that same paper
  * from the saved questions. A short lease stops a second request from calling
@@ -49,11 +51,14 @@ import type { GenerationError } from '@/lib/admin/generation.service';
 import { loadSeriesQuestionBank } from '@/lib/admin/question-bank';
 import { parseGenerationJson } from '@/lib/admin/batch-output';
 import {
-  bankPromptQuestions,
   findBatchDuplicateIndexes,
   findDuplicateQuestion,
   type BankQuestion,
 } from '@/lib/admin/question-uniqueness';
+import {
+  buildBatchUserPrompt,
+  buildReplacementUserPrompt,
+} from '@/lib/admin/full-paper-prompt';
 
 const OPENAI_MODEL = 'gpt-4o';
 const MINIMUM_REMAINING_BUDGET_MS = 45_000;
@@ -400,96 +405,6 @@ function toBankQuestion(question: AIQuestion): BankQuestion {
   };
 }
 
-function buildBatchUserPrompt(
-  batch: PaperBatchSpec,
-  batchNumber: number,
-  totalBatches: number,
-  input: FullPaperInput,
-  prevQuestions: AIQuestion[],
-  seriesBank: BankQuestion[],
-  questionCount = batch.count,
-): string {
-  const difficultyNotes: Record<string, string> = {
-    Beginner: 'Use simple, basic concepts. Avoid tricky wording.',
-    Easy: 'Use straightforward concepts. Questions require basic recall.',
-    Moderate: 'Mix basic recall with applied understanding.',
-    Hard: 'Include nuanced details, subtle distinctions, and multi-step reasoning.',
-    'Very Hard': 'Use statement evaluation, assertion-reason, and close-alternative distractors. Keep exactly one correct answer.',
-    Mixed: 'Include a balanced mix of difficulty levels appropriate for BPSC TRE 4.',
-  };
-
-  const prevBlock =
-    prevQuestions.length > 0
-      ? [
-          '',
-          'DO NOT REPEAT THESE QUESTIONS FROM THIS PAPER:',
-          ...prevQuestions.map((q, i) => `${i + 1}. ${q.questionEn}`),
-          '',
-        ].join('\n')
-      : '';
-
-  const seriesQuestions = bankPromptQuestions(seriesBank, batch.part);
-  const seriesBlock =
-    seriesQuestions.length > 0
-      ? [
-          '',
-          'DO NOT REPEAT THESE QUESTIONS FROM EARLIER PAPERS IN THIS SAME CLASS AND SUBJECT SERIES:',
-          ...seriesQuestions.map((question, i) => `${i + 1}. ${question}`),
-          'Do not ask the same fact again with different wording.',
-          '',
-        ].join('\n')
-      : '';
-
-  return [
-    `Generate exactly ${questionCount} unique bilingual MCQ questions for a BPSC TRE 4 full paper.`,
-    questionCount === batch.count
-      ? `This is batch ${batchNumber} of ${totalBatches}. Use orders 1 through ${questionCount}.`
-      : `This is a replacement request for batch ${batchNumber} of ${totalBatches}. Ignore any earlier instruction to generate ${batch.count} questions. Return exactly ${questionCount} new questions.`,
-    'The server will remap these to the correct global order.',
-    'Each question must test a different fact. Put the tested word, sentence, number, or place inside the question text.',
-    '',
-    `Exam: ${input.exam}`,
-    `Class level: ${PAPER_LEVEL_LABELS[input.paperLevel].en}`,
-    `Paper part: ${batch.part}`,
-    `Focus: ${batch.topicFocus}`,
-    `Difficulty: ${input.difficulty}`,
-    `Difficulty guidance: ${difficultyNotes[input.difficulty] ?? difficultyNotes.Mixed}`,
-    '',
-    'SYLLABUS SCOPE (every question must comply):',
-    batch.scope,
-    prevBlock,
-    seriesBlock,
-    'Return ONLY this JSON:',
-    `{
-  "titleHi": "<unused>",
-  "titleEn": "<unused>",
-  "questions": [
-    {
-      "order": 1,
-      "category": "${batch.category}",
-      "topic": "${batch.topicFocus}",
-      "difficulty": "<Beginner | Easy | Moderate | Hard | Very Hard>",
-      "questionType": "<DIRECT | STATEMENT | QUOTE_ATTRIBUTION | CHRONOLOGY | MATCHING | ASSERTION_REASON>",
-      "questionHi": "<Hindi question text>",
-      "optionAHi": "<Hindi option A>",
-      "optionBHi": "<Hindi option B>",
-      "optionCHi": "<Hindi option C>",
-      "optionDHi": "<Hindi option D>",
-      "explanationHi": "<Hindi explanation — 1-2 sentences>",
-      "questionEn": "<English question text>",
-      "optionAEn": "<English option A>",
-      "optionBEn": "<English option B>",
-      "optionCEn": "<English option C>",
-      "optionDEn": "<English option D>",
-      "explanationEn": "<English explanation — 1-2 sentences>",
-      "correctOption": "A"
-    }
-  ]
-}`,
-    `Generate all ${questionCount} questions now. correctOption must be one of: A, B, C, D — never E.`,
-  ].join('\n');
-}
-
 async function uniquifyBatch(opts: {
   questions: AIQuestion[];
   batch: PaperBatchSpec;
@@ -529,16 +444,10 @@ async function uniquifyBatch(opts: {
       return { question, match };
     });
     const askCount = duplicateIndexes.length + 2;
-    const collisionBlock = [
-      '',
-      'REPLACEMENT TASK: the questions below were rejected because they repeat an earlier question.',
-      'Write different facts. Do not rephrase a rejected question or the question it collided with.',
-      ...rejected.map((item, i) => {
-        const collided = item.match?.existing.questionEn ?? 'another question in this batch';
-        return `${i + 1}. REJECTED: ${item.question.questionEn}\n   ALREADY USED: ${collided}`;
-      }),
-      '',
-    ].join('\n');
+    const collisions = rejected.map((item) => ({
+      rejected: item.question.questionEn,
+      used: item.match?.existing.questionEn ?? 'another question in this batch',
+    }));
 
     const payload = {
       model: OPENAI_MODEL,
@@ -546,16 +455,7 @@ async function uniquifyBatch(opts: {
         { role: 'system', content: buildSystemPrompt('STRICT') },
         {
           role: 'user',
-          content:
-            buildBatchUserPrompt(
-              opts.batch,
-              opts.batchNumber,
-              opts.totalBatches,
-              opts.input,
-              [...opts.prevQuestions, ...keptQuestions],
-              opts.seriesBank,
-              askCount,
-            ) + collisionBlock,
+          content: buildReplacementUserPrompt(opts.batch, opts.input, askCount, collisions),
         },
       ],
       response_format: { type: 'json_object' },
@@ -717,16 +617,10 @@ async function repairSavedDuplicates(opts: {
       return { question, match };
     });
     const askCount = batchDuplicateIndexes.length + 2;
-    const collisionBlock = [
-      '',
-      'REPLACEMENT TASK: the questions below were rejected because they repeat an earlier question.',
-      'Write different facts. Do not rephrase a rejected question or the question it collided with.',
-      ...rejected.map((item, i) => {
-        const collided = item.match?.existing.questionEn ?? 'another question on this paper';
-        return `${i + 1}. REJECTED: ${item.question.questionEn}\n   ALREADY USED: ${collided}`;
-      }),
-      '',
-    ].join('\n');
+    const collisions = rejected.map((item) => ({
+      rejected: item.question.questionEn,
+      used: item.match?.existing.questionEn ?? 'another question on this paper',
+    }));
 
     const payload = {
       model: OPENAI_MODEL,
@@ -734,16 +628,7 @@ async function repairSavedDuplicates(opts: {
         { role: 'system', content: buildSystemPrompt('STRICT') },
         {
           role: 'user',
-          content:
-            buildBatchUserPrompt(
-              located.batch,
-              located.batchNumber,
-              opts.batches.length,
-              opts.input,
-              keptQuestions,
-              opts.seriesBank,
-              askCount,
-            ) + collisionBlock,
+          content: buildReplacementUserPrompt(located.batch, opts.input, askCount, collisions),
         },
       ],
       response_format: { type: 'json_object' },

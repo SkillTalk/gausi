@@ -81,7 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   };
 
   return (
-    <html lang="hi" data-theme="light" suppressHydrationWarning>
+    <html lang="hi" data-theme="dark" suppressHydrationWarning>
       <body className={`${inter.variable} ${notoDevanagari.variable}`}>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <ThemeProvider>

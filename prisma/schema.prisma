@@ -491,6 +491,7 @@ model PaymentOrder {
   customerPhone    String
   status           String    @default("CREATED") // CREATED | PAID | FAILED | EXPIRED
   paidAt           DateTime?
+  receiptEmailSentAt DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

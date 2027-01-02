@@ -37,6 +37,10 @@ export async function sendEmail(payload: EmailPayload): Promise<boolean> {
   return true;
 }
 
+export function isEmailConfigured(): boolean {
+  return smtpConfigured();
+}
+
 export async function sendLoginCode(email: string, code: string): Promise<'sent' | 'dev-logged' | 'unconfigured'> {
   const text =
     `Your GAUSI login code is ${code}.\n\n` +

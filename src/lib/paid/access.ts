@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { sendPurchaseConfirmation } from '@/lib/paid/purchase-email';
 
 export async function getActiveAccess(userId: string, paidTestId: string) {
   const access = await db.paidAccess.findUnique({
@@ -75,13 +76,20 @@ export async function markOrderPaid(cashfreeOrderId: string): Promise<boolean> {
   if (!order) return false;
 
   if (order.status !== 'PAID') {
-    await db.paymentOrder.update({
-      where: { id: order.id },
+    await db.paymentOrder.updateMany({
+      where: { id: order.id, status: { not: 'PAID' } },
       data: { status: 'PAID', paidAt: new Date() },
     });
   }
 
   await grantPaidAccess(order.id);
+
+  try {
+    await sendPurchaseConfirmation(order.id);
+  } catch (err) {
+    console.error('[PAID EMAIL]', err instanceof Error ? err.message : err);
+  }
+
   return true;
 }
 

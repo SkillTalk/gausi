@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { isStudentSession, requireStudent } from '@/lib/student/auth';
 import { cashfreeConfigured, getCashfreeOrder } from '@/lib/cashfree';
 import { markOrderPaid } from '@/lib/paid/access';
+import { sendPurchaseConfirmation } from '@/lib/paid/purchase-email';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,12 @@ export async function GET(
       }
     } catch (err) {
       console.error('[PAID ORDER STATUS]', err instanceof Error ? err.message : err);
+    }
+  } else if (order.status === 'PAID') {
+    try {
+      await sendPurchaseConfirmation(order.id);
+    } catch (err) {
+      console.error('[PAID EMAIL]', err instanceof Error ? err.message : err);
     }
   }
 

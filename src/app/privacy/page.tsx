@@ -38,8 +38,8 @@ export default function PrivacyPage() {
         <h3>Data usage</h3>
         <p>
           We use your information to provide tests, unlock paid access, evaluate
-          answers, respond to support requests, and meet legal requirements. We
-          do not sell your data.
+          answers, send a purchase confirmation email, respond to support
+          requests, and meet legal requirements. We do not sell your data.
         </p>
         <h3>Analytics</h3>
         <p>Basic anonymous analytics may be used to improve the website.</p>

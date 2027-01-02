@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { siteConfig } from '@/content/site';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { PAPER_LEVEL_SLUGS, paidSeriesHref, type PaperLevel } from '@/content/exams/tre4/paper';
-import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
+import { tre4PublicSubjectSeries, tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 
 function isPaperLevel(value: string | null): value is PaperLevel {
@@ -20,6 +20,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/tre4/topics`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${base}/tre4/subjects`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${base}/paid`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
+    ...Object.values(PAPER_LEVEL_SLUGS).map((slug) => ({
+      url: `${base}/tre4/class/${slug}`,
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
+    })),
+    ...tre4PublicSubjectSeries.map((subject) => ({
+      url: `${base}/tre4/subjects/${subject.slug}`,
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    })),
     { url: `${base}/about`, lastModified: now, priority: 0.3 },
     { url: `${base}/contact`, lastModified: now, priority: 0.3 },
     { url: `${base}/privacy`, lastModified: now, priority: 0.2 },

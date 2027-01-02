@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { readStudentSession } from '@/lib/student/auth';
-import { getActiveAccess } from '@/lib/paid/access';
+import { getActiveAccess, getUserPhone } from '@/lib/paid/access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +21,7 @@ export async function GET(
 
   const session = await readStudentSession(req);
   const access = session ? await getActiveAccess(session.userId, test.id) : null;
+  const phone = session ? await getUserPhone(session.userId) : null;
 
   return NextResponse.json({
     test: {
@@ -39,6 +40,7 @@ export async function GET(
     },
     signedIn: Boolean(session),
     email: session?.email ?? null,
+    phone,
     hasAccess: Boolean(access),
     expiresAt: access?.expiresAt ?? null,
     questions: access

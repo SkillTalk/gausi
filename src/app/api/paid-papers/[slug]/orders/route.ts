@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { isStudentSession, requireStudent } from '@/lib/student/auth';
-import { getActiveGeneratedAccess, normalizePhone } from '@/lib/paid/access';
+import { getActiveGeneratedAccess, normalizePhone, saveUserPhone } from '@/lib/paid/access';
 import { getPublishedGeneratedAccessMeta } from '@/lib/paid/generated-access';
 import {
   cashfreeConfigured,
@@ -38,6 +38,8 @@ export async function POST(
   if (!phone) {
     return NextResponse.json({ error: 'Enter a valid 10-digit mobile number.' }, { status: 422 });
   }
+
+  await saveUserPhone(student.userId, phone);
 
   const test = await getPublishedGeneratedAccessMeta({ slug: params.slug });
   if (!test || !test.isPaid) {

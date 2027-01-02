@@ -16,7 +16,7 @@ export function generateStaticParams() {
 }
 
 // ISR: revalidate every 60 s so newly published DB tests appear without full redeploy.
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function InstructionsPage({ params }: Props) {
   // Fetch lean test metadata server-side — eliminates the client-side loading

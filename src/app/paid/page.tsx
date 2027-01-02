@@ -8,15 +8,16 @@ import { seriesPaperName, withSeriesNumbersByLevel } from '@/lib/paid/paper-seri
 import { getPublishedPaidPapers } from '@/lib/test-provider';
 import { CinematicPage } from '@/components/home/CinematicPage';
 import styles from '@/components/home/cinematic-home-demo.module.css';
+import { pageMetadata } from '@/lib/seo';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'BPSC TRE 4 Paid Full Papers',
   description:
     'Paid BPSC TRE 4 full papers for Class 1–5, 6–8, 9–10 and 11–12. 150 questions, 150 marks, 150 minutes. Hindi and English.',
-  alternates: { canonical: '/paid' },
-};
+  path: '/paid',
+});
 
 function isPaperLevel(value: string | null): value is PaperLevel {
   return !!value && (PAPER_LEVELS as readonly string[]).includes(value);
@@ -36,27 +37,27 @@ export default async function PaidCatalogPage() {
   }> = [];
 
   try {
-    papers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
+    const [publishedPapers, legacyPapers] = await Promise.all([
+      getPublishedPaidPapers({ exam: 'BPSC TRE 4' }),
+      db.paidTest.findMany({
+        where: { status: 'PUBLISHED' },
+        orderBy: { publishedAt: 'desc' },
+        select: {
+          slug: true,
+          subject: true,
+          titleEn: true,
+          descriptionEn: true,
+          pricePaise: true,
+          durationMinutes: true,
+          accessDays: true,
+          _count: { select: { questions: true } },
+        },
+      }),
+    ]);
+    papers = publishedPapers;
+    legacy = legacyPapers;
   } catch {
     papers = [];
-  }
-
-  try {
-    legacy = await db.paidTest.findMany({
-      where: { status: 'PUBLISHED' },
-      orderBy: { publishedAt: 'desc' },
-      select: {
-        slug: true,
-        subject: true,
-        titleEn: true,
-        descriptionEn: true,
-        pricePaise: true,
-        durationMinutes: true,
-        accessDays: true,
-        _count: { select: { questions: true } },
-      },
-    });
-  } catch {
     legacy = [];
   }
 

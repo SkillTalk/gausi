@@ -11,6 +11,8 @@ import Link from 'next/link';
 import type { TestMeta } from '@/lib/test-provider';
 import { TRE4_MARKS } from '@/content/exams/tre4/config';
 import { PageLoading } from '@/components/PageLoading';
+import { prefetchPublicTest } from '@/lib/exam/public-test-cache';
+import { fetchPaperAccess, readCachedPaperAccess } from '@/lib/paid/paper-access-cache';
 import styles from '@/components/home/cinematic-home-demo.module.css';
 
 type Props = {
@@ -24,9 +26,14 @@ type Step = 'loading' | 'email' | 'instructions';
 export default function InstructionsClient({ testSlug, testMeta }: Props) {
   const router = useRouter();
   const [lang, setLang] = useState<Lang>('hi');
-  // If the server passed testMeta, skip the 'loading' step directly.
-  const [step, setStep] = useState<Step>(testMeta ? 'loading' : 'loading');
+  // Free tests can render instructions in the first HTML. Paid papers still
+  // wait for the access check before showing the start button.
+  const [step, setStep] = useState<Step>(testMeta && !testMeta.isPaid ? 'instructions' : 'loading');
   const { identity, loaded, setIdentity } = useUser();
+
+  useEffect(() => {
+    prefetchPublicTest(testSlug);
+  }, [testSlug]);
 
   // Once localStorage (identity) is ready, decide email vs instructions step.
   // testMeta from server is always immediately available — no extra wait.
@@ -34,10 +41,11 @@ export default function InstructionsClient({ testSlug, testMeta }: Props) {
     if (!loaded) return;
     if (!testMeta) return; // will render "not found" below
     if (testMeta.isPaid) {
-      void fetch(`/api/paid-papers/${testMeta.slug}`)
-        .then((r) => r.json() as Promise<{ hasAccess?: boolean }>)
-        .then((d) => {
-          if (!d.hasAccess) {
+      const cached = readCachedPaperAccess(testMeta.slug);
+      if (cached?.hasAccess) setStep('instructions');
+      void fetchPaperAccess(testMeta.slug)
+        .then((access) => {
+          if (!access?.hasAccess) {
             router.replace(`/paid/paper/${testMeta.slug}`);
             return;
           }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import type { TopicGroup } from '@/types/exam';
@@ -14,16 +15,19 @@ type GroupView = TopicGroup & {
 type Props = {
   groups: GroupView[];
   topicTestMap: Record<string, string>;
-  filteredLabel?: string | null;
-  filteredLabelHi?: string | null;
 };
 
-export function CinematicTopicsPage({
-  groups,
-  topicTestMap,
-  filteredLabel,
-  filteredLabelHi,
-}: Props) {
+export function CinematicTopicsPage({ groups, topicTestMap }: Props) {
+  // Read ?category= after mount so the listing can stay in the first HTML.
+  const [categoryId, setCategoryId] = useState('');
+  useEffect(() => {
+    setCategoryId(new URLSearchParams(window.location.search).get('category')?.trim() ?? '');
+  }, []);
+  const filteredGroup = groups.find((group) => group.id === categoryId) ?? null;
+  const visibleGroups = filteredGroup ? [filteredGroup] : groups;
+  const filteredLabel = filteredGroup?.label ?? null;
+  const filteredLabelHi = filteredGroup?.labelHi ?? null;
+
   return (
     <div className={styles.pageInner}>
       <section className={styles.hero}>
@@ -48,7 +52,7 @@ export function CinematicTopicsPage({
         </div>
       </section>
 
-      {groups.map((group) => (
+      {visibleGroups.map((group) => (
         <section key={group.id}>
           <h2 className={styles.groupTitle}>
             {group.label} · {group.labelHi}

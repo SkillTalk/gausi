@@ -55,6 +55,7 @@ export function Footer() {
               <li><Link href="/tre4" className="hover:text-slate-900 transition-colors">BPSC TRE 4 Mock Test</Link></li>
               <li><Link href="/tre4/daily" className="hover:text-slate-900 transition-colors">Free Test · फ्री टेस्ट</Link></li>
               <li><Link href="/tre4/topics" className="hover:text-slate-900 transition-colors">Topic Practice · टॉपिक</Link></li>
+              <li><Link href="/tre4/subjects" className="hover:text-slate-900 transition-colors">Subject Tests · विषय टेस्ट</Link></li>
               <li><Link href="/tre4/history" className="hover:text-slate-900 transition-colors">My Attempts</Link></li>
               <li><Link href="/tre4/revision" className="hover:text-slate-900 transition-colors">Revision</Link></li>
               <li><Link href="/paid" className="hover:text-slate-900 transition-colors">Paid Papers · पेड पेपर</Link></li>

@@ -1,27 +1,32 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { tre4SubjectsBySlug } from '@/content/exams/tre4/subjects';
+import { tre4PublicSubjectSeries, tre4SubjectsBySlug } from '@/content/exams/tre4/subjects';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 import { PAPER_LEVEL_LABELS, PAPER_LEVELS, type PaperLevel } from '@/content/exams/tre4/paper';
 import { paperSeriesNumber, seriesPaperName, withSeriesNumbersByLevel } from '@/lib/paid/paper-series';
 import { CinematicPage } from '@/components/home/CinematicPage';
 import styles from '@/components/home/cinematic-home-demo.module.css';
+import { breadcrumbJsonLd, pageMetadata } from '@/lib/seo';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 type Props = { params: Promise<{ subject: string }> };
+
+export function generateStaticParams() {
+  return tre4PublicSubjectSeries.map((subject) => ({ subject: subject.slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { subject: slug } = await params;
   const subjectInfo = tre4SubjectsBySlug[slug];
   if (!subjectInfo) return { title: 'Subject Tests — BPSC TRE 4' };
 
-  return {
+  return pageMetadata({
     title: `BPSC TRE 4 ${subjectInfo.label} Tests`,
     description: `Practice BPSC TRE 4 ${subjectInfo.label} (${subjectInfo.labelHi}) with numbered subject tests in Hindi & English. Detailed explanations for every question.`,
-    alternates: { canonical: `/tre4/subjects/${slug}` },
-  };
+    path: `/tre4/subjects/${slug}`,
+  });
 }
 
 export default async function SubjectTestListPage({ params }: Props) {
@@ -32,8 +37,10 @@ export default async function SubjectTestListPage({ params }: Props) {
   let tests: Awaited<ReturnType<typeof getPublishedDbTests>> = [];
   let paidPapers: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   try {
-    tests = await getPublishedDbTests({ exam: 'BPSC TRE 4', category: subjectInfo.category });
-    paidPapers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4', category: subjectInfo.category });
+    [tests, paidPapers] = await Promise.all([
+      getPublishedDbTests({ exam: 'BPSC TRE 4', category: subjectInfo.category }),
+      getPublishedPaidPapers({ exam: 'BPSC TRE 4', category: subjectInfo.category }),
+    ]);
   } catch { /* DB unavailable */ }
 
   const numberedPaidPapers = withSeriesNumbersByLevel(paidPapers);
@@ -47,6 +54,19 @@ export default async function SubjectTestListPage({ params }: Props) {
   });
 
   return (
+    <>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Subject Tests', path: '/tre4/subjects' },
+            { name: subjectInfo.label, path: `/tre4/subjects/${slug}` },
+          ]),
+        ),
+      }}
+    />
     <CinematicPage
       kicker={`${subjectInfo.icon} ${subjectInfo.labelHi}`}
       title={`BPSC TRE 4 ${subjectInfo.label} Tests`}
@@ -121,5 +141,6 @@ export default async function SubjectTestListPage({ params }: Props) {
         <Link href="/tre4/daily" className={styles.ghost}>Daily Tests</Link>
       </div>
     </CinematicPage>
+    </>
   );
 }

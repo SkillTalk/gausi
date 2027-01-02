@@ -49,8 +49,8 @@ describe('1: cache constants', () => {
     expect(PUBLIC_CATALOG_TAG).toBe('published-tests');
   });
 
-  it('CATALOG_TTL_SECONDS is 60', () => {
-    expect(CATALOG_TTL_SECONDS).toBe(60);
+  it('CATALOG_TTL_SECONDS is 300', () => {
+    expect(CATALOG_TTL_SECONDS).toBe(300);
   });
 });
 

@@ -20,6 +20,7 @@ type TestPayload = {
   };
   signedIn: boolean;
   email: string | null;
+  phone: string | null;
   hasAccess: boolean;
   expiresAt: string | null;
 };
@@ -55,7 +56,9 @@ export default function PaidTestDetailPage({ params }: { params: { slug: string 
       setError('Test not found.');
       return;
     }
-    setData((await res.json()) as TestPayload);
+    const payload = (await res.json()) as TestPayload;
+    setData(payload);
+    if (payload.phone) setPhone((current) => current || payload.phone || '');
   }, [params.slug]);
 
   useEffect(() => {

@@ -96,16 +96,22 @@ const { hoistedStaticTests, hoistedDbTests, hoistedPaidPapers, hoistedGetPublish
 
 vi.mock('@/content/exams/tre4/tests', () => ({
   tre4Tests: hoistedStaticTests,
+  tre4TestsBySlug: Object.fromEntries(hoistedStaticTests.map((test) => [test.slug, test])),
 }));
 
 vi.mock('@/lib/test-provider', () => ({
   getPublishedDbTests: hoistedGetPublished,
   getPublishedPaidPapers: hoistedGetPaid,
   getTestBySlug: hoistedGetTestBySlug,
+  getTestMetaBySlug: hoistedGetTestBySlug,
 }));
 
 vi.mock('@/content/site', () => ({
-  siteConfig: { url: 'https://gausidigital.com' },
+  siteConfig: {
+    name: 'GAUSI',
+    url: 'https://gausidigital.com',
+    ogImage: '/og-image.png',
+  },
 }));
 
 import sitemap from '@/app/sitemap';
@@ -209,6 +215,8 @@ describe('Sitemap', () => {
     expect(urls).toContain('https://gausidigital.com/paid/paper/history-paper-28');
     expect(urls).toContain('https://gausidigital.com/paid/series/class-11-12/history');
     expect(urls).toContain('https://gausidigital.com/tre4/subjects');
+    expect(urls).toContain('https://gausidigital.com/tre4/class/class-6-8');
+    expect(urls).toContain('https://gausidigital.com/tre4/subjects/history');
   });
 
   it('still returns static routes when paid catalog throws', async () => {
@@ -250,9 +258,10 @@ describe('instructions/page generateMetadata', () => {
   });
 
   it('generates a fallback description when test.description is absent', async () => {
-    const testWithoutDesc = { ...hoistedStaticTests[0], description: undefined };
-    hoistedGetTestBySlug.mockResolvedValueOnce(testWithoutDesc);
+    const original = hoistedStaticTests[0].description;
+    hoistedStaticTests[0].description = undefined as unknown as string;
     const meta = await buildInstructionsMetadata( STATIC_SLUG );
+    hoistedStaticTests[0].description = original;
     const desc = (meta as { description?: string }).description ?? '';
     expect(desc).toContain('25');
     expect(desc).toContain('History');
@@ -264,9 +273,9 @@ describe('instructions/page generateMetadata', () => {
     expect(meta).toEqual({});
   });
 
-  it('returns {} when getTestBySlug throws (DB failure)', async () => {
+  it('returns {} when getTestMetaBySlug throws (DB failure)', async () => {
     hoistedGetTestBySlug.mockRejectedValueOnce(new Error('DB error'));
-    const meta = await buildInstructionsMetadata( STATIC_SLUG );
+    const meta = await buildInstructionsMetadata( 'missing-db-slug' );
     expect(meta).toEqual({});
   });
 });

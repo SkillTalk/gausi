@@ -12,11 +12,13 @@ datasource db {
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────
-// Lightweight identity — email only, no password, no OTP.
+// Lightweight identity — email login, no password.
 // Email is always stored trimmed + lowercased before writes.
+// Phone is the 10-digit checkout number linked after the student enters it.
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
+  phone     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

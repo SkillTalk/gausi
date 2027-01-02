@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
+import type { Route } from 'next';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { tre4TopicGroups } from '@/content/exams/tre4/topics';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
@@ -11,18 +12,19 @@ import { RecentAttempts } from '@/components/RecentAttempts';
 import { Tre4ClassLanding } from '@/components/tre4/Tre4ClassLanding';
 import { Tre4ClassLandingClient } from '@/components/tre4/Tre4ClassLandingClient';
 import { CandidateReach, candidateReachJsonLd } from '@/components/tre4/CandidateReach';
+import { pageMetadata } from '@/lib/seo';
 import styles from '@/components/home/cinematic-home-demo.module.css';
 
 // ISR: revalidate every 60 s. Data-level cache in getPublishedDbTests
 // is also tagged 'published-tests' and invalidated immediately on publish/archive.
-export const revalidate = 60;
+export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'BPSC TRE 4 Mock Test — Class-wise Full Papers',
   description:
     'BPSC TRE 4 mock test for Bihar teacher exam. Choose Class 1–5, 6–8, 9–10 or 11–12. Full papers are 150 questions, 150 marks, 150 minutes.',
-  alternates: { canonical: '/tre4' },
-};
+  path: '/tre4',
+});
 
 export default async function TRE4Page() {
   // Gather all published tests (static + DB), newest first
@@ -34,8 +36,10 @@ export default async function TRE4Page() {
   let dbTests: TestCard[] = [];
   let paidPapers: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   try {
-    dbTests = await getPublishedDbTests({ exam: 'BPSC TRE 4' });
-    paidPapers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
+    [dbTests, paidPapers] = await Promise.all([
+      getPublishedDbTests({ exam: 'BPSC TRE 4' }),
+      getPublishedPaidPapers({ exam: 'BPSC TRE 4' }),
+    ]);
   } catch { /* DB unavailable — graceful degradation */ }
 
   const staticCards: TestCard[] = tre4Tests.map((t) => ({
@@ -82,6 +86,15 @@ export default async function TRE4Page() {
       <Suspense fallback={<Tre4ClassLanding papers={landingPapers} />}>
         <Tre4ClassLandingClient papers={landingPapers} />
       </Suspense>
+      <p className={`${styles.pageInner} ${styles.lead}`}>
+        <Link href={'/tre4/class/class-1-5' as Route}>Class 1–5 mock test</Link>
+        {' · '}
+        <Link href={'/tre4/class/class-6-8' as Route}>Class 6–8 mock test</Link>
+        {' · '}
+        <Link href={'/tre4/class/class-9-10' as Route}>Class 9–10 mock test</Link>
+        {' · '}
+        <Link href={'/tre4/class/class-11-12' as Route}>Class 11–12 mock test</Link>
+      </p>
 
       <div className={`${styles.pageInner} ${styles.pageStack}`}>
 

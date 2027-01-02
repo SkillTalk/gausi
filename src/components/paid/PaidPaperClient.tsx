@@ -8,6 +8,12 @@ import { PAPER_LEVEL_LABELS, PAPER_LEVELS, paidSeriesHref, type PaperLevel } fro
 import { tre4SubjectsByCategory } from '@/content/exams/tre4/subjects';
 import { difficultyLabelHi, languageLabelHi, seriesPaperName } from '@/lib/paid/paper-series';
 import { CinematicPage } from '@/components/home/CinematicPage';
+import {
+  fetchPaperAccess,
+  readCachedPaperAccess,
+  type PaperAccessState,
+} from '@/lib/paid/paper-access-cache';
+import { prefetchPublicTest } from '@/lib/exam/public-test-cache';
 import styles from '@/components/home/cinematic-home-demo.module.css';
 
 function seriesBackHref(test: { subject: string; paperLevel: string | null }): Route {
@@ -33,12 +39,7 @@ export type PaidPaperPublic = {
   questionCount: number;
 };
 
-type AccessState = {
-  signedIn: boolean;
-  email: string | null;
-  hasAccess: boolean;
-  expiresAt: string | null;
-};
+type AccessState = PaperAccessState;
 
 type CashfreeCheckout = {
   checkout: (opts: { paymentSessionId: string; redirectTarget?: string }) => Promise<unknown>;
@@ -66,29 +67,44 @@ export function PaidPaperClient({
   slug: string;
   paper: PaidPaperPublic;
 }) {
-  const [access, setAccess] = useState<AccessState | null>(null);
+  const [access, setAccess] = useState<AccessState>({
+    signedIn: false,
+    email: null,
+    phone: null,
+    hasAccess: false,
+    expiresAt: null,
+  });
+  const [accessReady, setAccessReady] = useState(false);
   const [error, setError] = useState('');
   const [phone, setPhone] = useState('');
   const [paying, setPaying] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/paid-papers/${slug}`);
-    const body = (await res.json()) as AccessState & { error?: string };
-    if (!res.ok) {
-      setError(body.error ?? 'पेपर नहीं मिला।');
-      return;
+    try {
+      const next = await fetchPaperAccess(slug);
+      if (!next) {
+        setError('पेपर नहीं मिला।');
+        return;
+      }
+      setAccess(next);
+      setAccessReady(true);
+      if (next.phone) setPhone((current) => current || next.phone || '');
+      if (next.hasAccess) prefetchPublicTest(slug);
+    } catch {
+      setError('खरीद की स्थिति अभी नहीं मिल सकी।');
     }
-    setAccess({
-      signedIn: body.signedIn,
-      email: body.email,
-      hasAccess: body.hasAccess,
-      expiresAt: body.expiresAt,
-    });
   }, [slug]);
 
   useEffect(() => {
+    const cached = readCachedPaperAccess(slug);
+    if (cached) {
+      setAccess(cached);
+      setAccessReady(true);
+      if (cached.phone) setPhone((current) => current || cached.phone || '');
+      if (cached.hasAccess) prefetchPublicTest(slug);
+    }
     void load();
-  }, [load]);
+  }, [load, slug]);
 
   const level = paper.paperLevel && (PAPER_LEVELS as readonly string[]).includes(paper.paperLevel)
     ? PAPER_LEVEL_LABELS[paper.paperLevel as PaperLevel]
@@ -149,14 +165,14 @@ export function PaidPaperClient({
       backHref={seriesBackHref(paper)}
       backLabel="← टेस्ट सीरीज"
     >
-      {!access && !error && (
+      {!accessReady && !access.hasAccess && !access.signedIn && (
         <p className={styles.lead} role="status">
           खरीद की स्थिति जाँच रहे हैं…
         </p>
       )}
-      {error && !access && <p className="mt-6 text-sm text-red-600">{error}</p>}
+      {error && !access.hasAccess && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
-      {access?.hasAccess ? (
+      {access.hasAccess ? (
         <div className={styles.panel}>
           <p className="text-green-700 font-semibold">इस पेपर का एक्सेस आपके पास है।</p>
           {access.expiresAt && (
@@ -168,11 +184,11 @@ export function PaidPaperClient({
             पेपर शुरू करें
           </Link>
         </div>
-      ) : access && !access.signedIn ? (
+      ) : accessReady && !access.signedIn ? (
         <div className={styles.panel}>
           <PaidLogin onSuccess={() => void load()} />
         </div>
-      ) : access ? (
+      ) : access.signedIn ? (
         <div className={styles.panel}>
           <p className={styles.cardMeta}>साइन इन: {access.email}</p>
           <label className="block text-sm font-semibold mt-3 mb-1.5">मोबाइल नंबर</label>

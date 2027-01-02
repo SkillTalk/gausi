@@ -60,6 +60,7 @@
   filter: blur(42px);
   opacity: 0.72;
   animation: drift 16s ease-in-out infinite;
+  will-change: transform;
 }
 
 .orbA {
@@ -778,6 +779,30 @@
 
   .pageGridTwo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .grain,
+  .beam,
+  .beamAlt,
+  .orbC,
+  .orbD {
+    display: none;
+  }
+
+  .orb {
+    filter: blur(24px);
+    animation: none;
+    will-change: auto;
+  }
+
+  .gridGlow {
+    animation: none;
+  }
+
+  .prosePanel {
+    backdrop-filter: none;
   }
 }
 

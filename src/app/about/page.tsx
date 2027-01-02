@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { siteConfig } from '@/content/site';
 import { CinematicPage } from '@/components/home/CinematicPage';
 import styles from '@/components/home/cinematic-home-demo.module.css';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'About GAUSI — BPSC TRE 4 Practice',
   description:
     'GAUSI is a BPSC TRE 4 practice platform for Bihar teacher candidates. Free daily tests and paid full papers in Hindi and English.',
-  alternates: { canonical: '/about' },
-};
+  path: '/about',
+});
 
 export default function AboutPage() {
   return (

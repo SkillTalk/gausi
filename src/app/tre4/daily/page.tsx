@@ -2,16 +2,17 @@ import type { Metadata } from 'next';
 import { tre4Tests } from '@/content/exams/tre4/tests';
 import { getPublishedDbTests } from '@/lib/test-provider';
 import { CinematicDailyPage, type CinematicDailyTest } from '@/components/tre4/CinematicDailyPage';
+import { pageMetadata } from '@/lib/seo';
 
 // ISR: revalidate every 60 s. Data-level cache is invalidated immediately on publish/archive.
-export const revalidate = 60;
+export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'BPSC TRE 4 Free Practice Tests',
   description:
     'Free BPSC TRE 4 practice tests by date. New mock questions every day for History, Geography, Science and more, in Hindi and English.',
-  alternates: { canonical: '/tre4/daily' },
-};
+  path: '/tre4/daily',
+});
 
 export default async function DailyTestsPage() {
   // Merge static tests with PUBLISHED DB tests

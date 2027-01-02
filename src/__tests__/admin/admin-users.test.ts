@@ -4,7 +4,7 @@
  * Covers:
  *  1. GET /api/admin/users returns all users, newest first
  *  2. Unauthorized access is blocked (middleware behaviour — 401)
- *  3. Email addresses render correctly in the response
+ *  3. Email addresses and phone numbers render correctly in the response
  *  4. Total user count matches the returned array length
  *  5. No duplicate entries appear
  *  6. Empty state handled (0 users)
@@ -47,11 +47,13 @@ import { GET } from '@/app/api/admin/users/route';
 function makeUser(overrides: Partial<{
   id: string;
   email: string;
+  phone: string | null;
   createdAt: Date;
 }> = {}) {
   return {
     id: overrides.id ?? 'user-1',
     email: overrides.email ?? 'test@example.com',
+    phone: overrides.phone ?? null,
     createdAt: overrides.createdAt ?? new Date('2026-01-15T10:00:00Z'),
     updatedAt: new Date('2026-01-15T10:00:00Z'),
   };
@@ -189,30 +191,31 @@ describe('GET /api/admin/users', () => {
 
   // ── 8. Response shape ─────────────────────────────────────────────────────
 
-  it('response includes id, email, and createdAt for each user', async () => {
+  it('response includes id, email, phone, and createdAt for each user', async () => {
     const dt = new Date('2026-08-15T09:00:00Z');
-    mockFindMany.mockResolvedValueOnce([makeUser({ id: 'u-1', email: 'a@b.com', createdAt: dt })]);
+    mockFindMany.mockResolvedValueOnce([
+      makeUser({ id: 'u-1', email: 'a@b.com', phone: '9876543210', createdAt: dt }),
+    ]);
 
     const res = await GET();
-    const body = await res.json() as { users: { id: string; email: string; createdAt: string }[] };
+    const body = await res.json() as { users: { id: string; email: string; phone: string | null; createdAt: string }[] };
 
     expect(body.users[0]).toMatchObject({
       id: 'u-1',
       email: 'a@b.com',
+      phone: '9876543210',
       createdAt: dt.toISOString(),
     });
   });
 
-  // ── 9. Selects only id, email, createdAt (no password or sensitive fields) ─
-
-  it('selects only id, email, createdAt — no extra sensitive fields', async () => {
+  it('selects id, email, phone, createdAt — no extra sensitive fields', async () => {
     mockFindMany.mockResolvedValueOnce([]);
 
     await GET();
 
     expect(mockFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        select: { id: true, email: true, createdAt: true },
+        select: { id: true, email: true, phone: true, createdAt: true },
       }),
     );
   });

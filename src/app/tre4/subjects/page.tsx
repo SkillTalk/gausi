@@ -4,21 +4,24 @@ import { tre4PublicSubjectSeries } from '@/content/exams/tre4/subjects';
 import { getPublishedDbTests, getPublishedPaidPapers } from '@/lib/test-provider';
 import { CinematicPage } from '@/components/home/CinematicPage';
 import styles from '@/components/home/cinematic-home-demo.module.css';
+import { pageMetadata } from '@/lib/seo';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'BPSC TRE 4 Subject-wise Tests',
   description: 'Practice BPSC TRE 4 subject-wise: Music, English, Computer Science, Hindi, Sanskrit and all specialist subjects in Hindi & English.',
-  alternates: { canonical: '/tre4/subjects' },
-};
+  path: '/tre4/subjects',
+});
 
 export default async function SubjectsPage() {
   let dbTests: Awaited<ReturnType<typeof getPublishedDbTests>> = [];
   let paidPapers: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   try {
-    dbTests = await getPublishedDbTests({ exam: 'BPSC TRE 4' });
-    paidPapers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
+    [dbTests, paidPapers] = await Promise.all([
+      getPublishedDbTests({ exam: 'BPSC TRE 4' }),
+      getPublishedPaidPapers({ exam: 'BPSC TRE 4' }),
+    ]);
   } catch { /* DB unavailable — degrade gracefully */ }
 
   const countByCategory = new Map<string, number>();

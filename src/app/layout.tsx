@@ -9,10 +9,11 @@ import { Analytics } from '@/components/Analytics';
 import { ThemeProvider, THEME_BOOTSTRAP } from '@/components/theme/ThemeProvider';
 import { PublicCinematicShell } from '@/components/home/PublicCinematicShell';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
 const notoDevanagari = Noto_Sans_Devanagari({
   subsets: ['devanagari'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '700'],
+  display: 'swap',
   variable: '--font-devanagari',
 });
 
@@ -69,6 +70,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     areaServed: { '@type': 'State', name: 'Bihar' },
     knowsAbout: ['BPSC TRE 4', 'Bihar teacher recruitment'],
   };
+  const siteLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'GAUSI BPSC TRE 4 Mock Test',
+    url: siteConfig.url,
+    inLanguage: ['hi', 'en'],
+    description: siteConfig.description,
+  };
 
   return (
     <html lang="hi" data-theme="light" suppressHydrationWarning>
@@ -79,6 +88,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteLd) }}
         />
         <Navbar />
         <main className="min-h-screen">

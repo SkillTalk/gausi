@@ -12,6 +12,7 @@ const mobileMenuItems: { href: Route; label: string }[] = [
   { href: '/', label: 'Home' },
   { href: '/tre4', label: 'TRE 4 Mock Test' },
   { href: '/tre4/topics', label: 'Topics' },
+  { href: '/tre4/subjects', label: 'Subjects' },
   { href: '/tre4/daily', label: 'Free Test' },
   { href: '/tre4/history', label: 'My Attempts' },
   { href: '/paid', label: 'Paid Papers' },
@@ -88,7 +89,6 @@ export function Navbar() {
                     height={120}
                     sizes="(max-width: 767px) 0px, 200px"
                     className="cinematic-logo-desktop hidden md:block h-11 w-auto"
-                    priority
                   />
         </Link>
 

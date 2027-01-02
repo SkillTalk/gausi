@@ -1,12 +1,12 @@
 /**
  * GET /api/admin/users
  *
- * Returns a list of registered users (email + id + createdAt), newest first.
+ * Returns a list of registered users (email + phone + id + createdAt), newest first.
  * Protected by middleware — unauthenticated requests receive 401 before this
  * handler is ever reached.
  *
  * Response:
- *   { users: [{ id, email, createdAt }], total: number }
+ *   { users: [{ id, email, phone, createdAt }], total: number }
  *
  * Email addresses are NEVER returned through any public endpoint.
  */
@@ -19,6 +19,7 @@ import { db } from '@/lib/db';
 export type AdminUserRow = {
   id: string;
   email: string;
+  phone: string | null;
   createdAt: string; // ISO-8601
 };
 
@@ -31,12 +32,13 @@ export async function GET() {
   try {
     const users = await db.user.findMany({
       orderBy: { createdAt: 'desc' },
-      select: { id: true, email: true, createdAt: true },
+      select: { id: true, email: true, phone: true, createdAt: true },
     });
 
     const rows: AdminUserRow[] = users.map((u) => ({
       id: u.id,
       email: u.email,
+      phone: u.phone,
       createdAt: u.createdAt.toISOString(),
     }));
 

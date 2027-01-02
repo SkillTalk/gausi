@@ -84,7 +84,7 @@ export function Tre4ClassLanding({
               return (
                 <Link
                   key={level}
-                  href={`/tre4?varg=${PAPER_LEVEL_SLUGS[level]}` as Route}
+                  href={`/tre4/class/${PAPER_LEVEL_SLUGS[level]}` as Route}
                   aria-current={selected ? 'page' : undefined}
                   className={`${styles.card} ${selected ? styles.cardSelected : ''}`}
                 >

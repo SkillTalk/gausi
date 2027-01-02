@@ -10,22 +10,26 @@ import {
   type HomePaidPaper,
 } from '@/components/home/HomeClient';
 import { CandidateReach, candidateReachJsonLd } from '@/components/tre4/CandidateReach';
+import { pageMetadata } from '@/lib/seo';
 
-export const revalidate = 60;
+export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: { absolute: 'BPSC TRE 4 Mock Test | GAUSI' },
+export const metadata: Metadata = pageMetadata({
+  title: 'BPSC TRE 4 Mock Test | GAUSI',
   description:
     'BPSC TRE 4 mock test for Bihar teacher exam. Choose Class 1–5, 6–8, 9–10 or 11–12 and practise full papers: 150 questions, 150 marks, 150 minutes. Hindi and English.',
-  alternates: { canonical: '/' },
-};
+  path: '/',
+  absoluteTitle: true,
+});
 
 export default async function HomePage() {
   let dbTests: Awaited<ReturnType<typeof getPublishedDbTests>> = [];
   let paidSummaries: Awaited<ReturnType<typeof getPublishedPaidPapers>> = [];
   try {
-    dbTests = await getPublishedDbTests({ exam: 'BPSC TRE 4' });
-    paidSummaries = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
+    [dbTests, paidSummaries] = await Promise.all([
+      getPublishedDbTests({ exam: 'BPSC TRE 4' }),
+      getPublishedPaidPapers({ exam: 'BPSC TRE 4' }),
+    ]);
   } catch {
     dbTests = [];
     paidSummaries = [];

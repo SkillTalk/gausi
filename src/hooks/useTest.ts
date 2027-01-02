@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import type { PublicExamTest } from '@/lib/exam/public-test';
+import { readCachedPublicTest, writeCachedPublicTest } from '@/lib/exam/public-test-cache';
 
 type UseTestResult = {
   test: PublicExamTest | null;
@@ -11,6 +12,7 @@ type UseTestResult = {
 /**
  * Load a paper for the exam UI.
  * Always fetches GET /api/tests/[slug], which omits the answer key.
+ * A short session cache lets Start Test open immediately after instructions.
  */
 export function useTest(testSlug: string): UseTestResult {
   const [test, setTest] = useState<PublicExamTest | null>(null);
@@ -18,7 +20,13 @@ export function useTest(testSlug: string): UseTestResult {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    const cached = readCachedPublicTest(testSlug);
+    if (cached) {
+      setTest(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     fetch(`/api/tests/${testSlug}`)
       .then(async (r) => {
@@ -30,7 +38,8 @@ export function useTest(testSlug: string): UseTestResult {
       })
       .then((d) => {
         if (!cancelled) {
-          setTest(d.test ?? null);
+          if (d.test) writeCachedPublicTest(testSlug, d.test);
+          setTest(d.test ?? cached ?? null);
           setLoading(false);
         }
       })

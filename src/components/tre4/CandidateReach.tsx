@@ -32,7 +32,7 @@ export function candidateReachJsonLd() {
     '@type': 'FAQPage',
     mainEntity: faqs.map((item) => ({
       '@type': 'Question',
-      name: item.q,
+      name: `${item.q} / ${item.qHi}`,
       acceptedAnswer: { '@type': 'Answer', text: item.a },
     })),
   };
@@ -40,7 +40,7 @@ export function candidateReachJsonLd() {
 
 export function CandidateReach() {
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(SHARE_TEXT)}`;
-  const telegram = `https://t.me/share/url?url=${encodeURIComponent('https://www.gausidigital.com')}&text=${encodeURIComponent(SHARE_TEXT)}`;
+  const telegram = `https://t.me/share/url?url=${encodeURIComponent(siteConfig.url)}&text=${encodeURIComponent(SHARE_TEXT)}`;
 
   return (
     <section className="cinematic-reach mt-8 rounded-3xl border border-slate-200 bg-white/80">

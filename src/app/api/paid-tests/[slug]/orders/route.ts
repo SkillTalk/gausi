@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { isStudentSession, requireStudent } from '@/lib/student/auth';
-import { getActiveAccess, normalizePhone } from '@/lib/paid/access';
+import { getActiveAccess, normalizePhone, saveUserPhone } from '@/lib/paid/access';
 import {
   cashfreeConfigured,
   createCashfreeOrder,
@@ -37,6 +37,8 @@ export async function POST(
   if (!phone) {
     return NextResponse.json({ error: 'Enter a valid 10-digit mobile number.' }, { status: 422 });
   }
+
+  await saveUserPhone(student.userId, phone);
 
   const test = await db.paidTest.findUnique({ where: { slug: params.slug } });
   if (!test || test.status !== 'PUBLISHED') {

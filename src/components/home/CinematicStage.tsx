@@ -1,11 +1,23 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import styles from './cinematic-home-demo.module.css';
 
 export function CinematicStage({ children }: { children: ReactNode }) {
   const { theme } = useTheme();
+
+  useEffect(() => {
+    const syncVisibility = () => {
+      document.documentElement.classList.toggle('page-hidden', document.hidden);
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility);
+      document.documentElement.classList.remove('page-hidden');
+    };
+  }, []);
 
   return (
     <div

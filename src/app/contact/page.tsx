@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import { siteConfig } from '@/content/site';
 import { CinematicPage } from '@/components/home/CinematicPage';
 import styles from '@/components/home/cinematic-home-demo.module.css';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Contact Us',
   description: `Contact ${siteConfig.name} for support, payments, and test access.`,
-  alternates: { canonical: '/contact' },
-};
+  path: '/contact',
+});
 
 export default function ContactPage() {
   return (

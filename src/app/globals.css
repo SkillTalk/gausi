@@ -106,8 +106,23 @@ html[data-theme='light'] .cinematic-footer {
 .cinematic-stage .home-card,
 .cinematic-stage .home-card-hover,
 .cinematic-stage .question-card {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+@media (max-width: 768px) {
+  .cinematic-stage .card,
+  .cinematic-stage .card-hover,
+  .cinematic-stage .home-card,
+  .cinematic-stage .home-card-hover,
+  .cinematic-stage .question-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+html.page-hidden .cinematic-stage * {
+  animation-play-state: paused !important;
 }
 
 html[data-theme='light'] .cinematic-stage .card:not([class*='bg-gradient']),

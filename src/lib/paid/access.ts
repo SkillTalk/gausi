@@ -100,3 +100,19 @@ export function normalizePhone(value: string): string | null {
   if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
   return null;
 }
+
+/** Save the checkout number on the student account for later papers and admin. */
+export async function saveUserPhone(userId: string, phone: string): Promise<void> {
+  await db.user.update({
+    where: { id: userId },
+    data: { phone },
+  });
+}
+
+export async function getUserPhone(userId: string): Promise<string | null> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { phone: true },
+  });
+  return user?.phone ?? null;
+}

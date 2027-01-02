@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import { siteConfig } from '@/content/site';
 import { CinematicPage } from '@/components/home/CinematicPage';
 import styles from '@/components/home/cinematic-home-demo.module.css';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Refund and Cancellation Policy',
   description: `Refund and cancellation policy for ${siteConfig.name} paid TRE 4 papers.`,
-  alternates: { canonical: '/refund' },
-};
+  path: '/refund',
+});
 
 export default function RefundPage() {
   return (

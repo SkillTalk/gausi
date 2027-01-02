@@ -16,7 +16,7 @@
  *   - Authentication / session data
  *   - Validation state / question repair state
  *
- * Cache TTL: 60 seconds (fallback if invalidation never fires)
+ * Cache TTL: 5 minutes (fallback if invalidation never fires)
  * Cache tag: 'published-tests'
  *
  * Invalidation trigger points:
@@ -33,7 +33,7 @@ import { revalidateTag, revalidatePath } from 'next/cache';
 
 export const PUBLIC_CATALOG_TAG = 'published-tests';
 
-export const CATALOG_TTL_SECONDS = 60;
+export const CATALOG_TTL_SECONDS = 300;
 
 /**
  * Invalidate all published-test catalog caches immediately.

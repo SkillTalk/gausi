@@ -4,7 +4,16 @@ import { seriesNumberForSlug } from '@/lib/paid/paper-series';
 import { getPublishedPaidPapers } from '@/lib/test-provider';
 import { PaidPaperClient } from '@/components/paid/PaidPaperClient';
 
-export const revalidate = 60;
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  try {
+    const papers = await getPublishedPaidPapers({ exam: 'BPSC TRE 4' });
+    return papers.map((paper) => ({ slug: paper.slug }));
+  } catch {
+    return [];
+  }
+}
 
 export default async function PaidPaperDetailPage({ params }: { params: { slug: string } }) {
   let test: Awaited<ReturnType<typeof getPublishedGeneratedAccessMeta>> = null;

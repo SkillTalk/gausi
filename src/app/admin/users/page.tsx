@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export default async function AdminUsersPage() {
   const users = await db.user.findMany({
     orderBy: { createdAt: 'desc' },
-    select: { id: true, email: true, createdAt: true },
+    select: { id: true, email: true, phone: true, createdAt: true },
   });
 
   return (
@@ -49,6 +49,7 @@ export default async function AdminUsersPage() {
               <tr className="border-b border-slate-100 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">
                 <th className="px-4 py-3 w-12">#</th>
                 <th className="px-4 py-3">Email ID</th>
+                <th className="px-4 py-3">Phone</th>
                 <th className="px-4 py-3 hidden sm:table-cell">Joined</th>
               </tr>
             </thead>
@@ -60,6 +61,9 @@ export default async function AdminUsersPage() {
                 >
                   <td className="px-4 py-3 text-slate-400 tabular-nums">{idx + 1}</td>
                   <td className="px-4 py-3 font-medium text-slate-800 break-all">{user.email}</td>
+                  <td className="px-4 py-3 text-slate-700 tabular-nums whitespace-nowrap">
+                    {user.phone ?? '—'}
+                  </td>
                   <td className="px-4 py-3 hidden sm:table-cell text-slate-400 text-xs whitespace-nowrap">
                     {user.createdAt.toLocaleDateString('en-IN', {
                       day: '2-digit',

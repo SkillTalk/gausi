@@ -15,6 +15,7 @@ import {
 import { tre4SubjectSeries } from '@/content/exams/tre4/subjects';
 import { difficultyLabelHi, languageLabelHi, sortPaperSeries } from '@/lib/paid/paper-series';
 import { resetTiltCard, tiltCard } from '@/components/home/cinematic-tilt';
+import { PaidPaperOpenLink } from '@/components/paid/PaidPaperOpenLink';
 import styles from '@/components/home/cinematic-home-demo.module.css';
 
 export type HomeFreeTest = {
@@ -119,9 +120,14 @@ function persistClass(level: PaperLevel | null) {
 function findResumeTarget(tests: ResumeCandidate[]): ResumeTarget | null {
   if (typeof window === 'undefined') return null;
 
-  for (const test of tests) {
+  const byId = new Map(tests.map((test) => [test.id, test]));
+  for (let index = 0; index < window.localStorage.length; index += 1) {
+    const key = window.localStorage.key(index);
+    if (!key?.startsWith('exam-session-')) continue;
+    const test = byId.get(key.slice('exam-session-'.length));
+    if (!test) continue;
     try {
-      const raw = window.localStorage.getItem(`exam-session-${test.id}`);
+      const raw = window.localStorage.getItem(key);
       if (!raw) continue;
       const session = JSON.parse(raw) as { submitted?: boolean; expiresAt?: number };
       if (session.submitted) continue;
@@ -389,9 +395,9 @@ export function HomeClient({
                       {' · '}
                       {paper.totalQuestions} प्रश्न · {paper.durationMinutes} मिनट · {FULL_PAPER_MARKS} अंक
                     </p>
-                    <Link href={`/paid/paper/${paper.slug}`} className={styles.primary}>
+                    <PaidPaperOpenLink slug={paper.slug} href={`/paid/paper/${paper.slug}` as Route} className={styles.primary}>
                       Open paper · पेपर खोलें · {rupees(paper.pricePaise)}
-                    </Link>
+                    </PaidPaperOpenLink>
                   </article>
                 ))
               : papersForLevel.length === 0 && (
@@ -431,18 +437,17 @@ export function HomeClient({
                     </Link>
                   ))}
                   {leftoverSubjectPapers.map((paper) => (
-                    <Link
+                    <PaidPaperOpenLink
                       key={paper.slug}
+                      slug={paper.slug}
                       href={`/paid/paper/${paper.slug}` as Route}
                       className={styles.card}
-                      onPointerMove={tiltCard}
-                      onPointerLeave={resetTiltCard}
                     >
                       <div className={styles.cardLabel}>{paper.subject}</div>
                       <div className={styles.cardMeta}>
                         Paper {paper.seriesNumber} · पेपर {paper.seriesNumber} · {rupees(paper.pricePaise)}
                       </div>
-                    </Link>
+                    </PaidPaperOpenLink>
                   ))}
                 </div>
                 </div>
@@ -470,6 +475,14 @@ export function HomeClient({
 
         <p className={styles.lead}>
           <Link href="/tre4">Class-wise TRE 4 mock tests</Link>
+          {' · '}
+          <Link href={'/tre4/class/class-1-5' as Route}>Class 1–5</Link>
+          {' · '}
+          <Link href={'/tre4/class/class-6-8' as Route}>Class 6–8</Link>
+          {' · '}
+          <Link href={'/tre4/class/class-9-10' as Route}>Class 9–10</Link>
+          {' · '}
+          <Link href={'/tre4/class/class-11-12' as Route}>Class 11–12</Link>
           {' · '}
           <Link href="/paid">Paid full papers</Link>
           {' · '}

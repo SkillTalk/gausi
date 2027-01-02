@@ -2,12 +2,13 @@ import { Metadata } from 'next';
 import { siteConfig } from '@/content/site';
 import { CinematicPage } from '@/components/home/CinematicPage';
 import styles from '@/components/home/cinematic-home-demo.module.css';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Terms of Use — GAUSI',
+export const metadata: Metadata = pageMetadata({
+  title: 'Terms of Use',
   description: 'GAUSI terms of service — Government Aspirants\' Unified Study Institute.',
-  alternates: { canonical: '/terms' },
-};
+  path: '/terms',
+});
 
 export default function TermsPage() {
   return (

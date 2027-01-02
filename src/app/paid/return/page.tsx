@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PageLoading } from '@/components/PageLoading';
+import { clearCachedPaperAccess } from '@/lib/paid/paper-access-cache';
 
 function ReturnInner() {
   const params = useSearchParams();
@@ -24,6 +25,7 @@ function ReturnInner() {
         return;
       }
       if (data.status === 'PAID' && data.slug) {
+        clearCachedPaperAccess(data.slug);
         router.replace(data.kind === 'paper' ? `/tre4/${data.slug}/instructions` : `/paid/${data.slug}`);
         return;
       }

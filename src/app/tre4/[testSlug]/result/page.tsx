@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useTest } from '@/hooks/useTest';
 import type {
   AnswerSnapshot,
   CategoryResult,
@@ -65,6 +64,14 @@ type GuestScoreResponse = {
     }>;
   };
 };
+
+function pendingDurationMinutes(pending: PendingSubmission): number {
+  return Math.max(1, Math.round((pending.submittedAt - pending.startedAt) / 60000));
+}
+
+function pendingDate(pending: PendingSubmission): string {
+  return new Date(pending.submittedAt).toISOString().slice(0, 10);
+}
 
 function toExamResult(
   testId: string,
@@ -148,7 +155,6 @@ async function postGuestScore(pending: PendingSubmission): Promise<GuestScoreRes
 
 export default function ResultPage({ params }: PageProps) {
   const { testSlug } = params;
-  const { test, loading: testLoading } = useTest(testSlug);
   const [result, setResult] = useState<ExamResult | null>(null);
   const [reviewQuestions, setReviewQuestions] = useState<Question[]>([]);
   const [lang, setLang] = useState<Lang>('hi');
@@ -161,11 +167,11 @@ export default function ResultPage({ params }: PageProps) {
   const [scoreError, setScoreError] = useState(false);
   const hasAiKey = Boolean(process.env.NEXT_PUBLIC_AI_EXPLAIN_ENABLED);
 
-  const applySignedInReview = useCallback((pending: PendingSubmission, saved: AttemptReviewResponse, durationMinutes: number, date: string, title: string) => {
+  const applySignedInReview = useCallback((pending: PendingSubmission, saved: AttemptReviewResponse) => {
     const examResult = toExamResult(
       pending.testId,
       pending.language === 'en' ? 'en' : 'hi',
-      durationMinutes,
+      pendingDurationMinutes(pending),
       saved.result,
       true,
     );
@@ -174,17 +180,16 @@ export default function ResultPage({ params }: PageProps) {
     setAttemptId(saved.id);
     setAttemptNumber(saved.attemptNumber);
     setSaveStatus('saved');
-    addAttempt({ id: pending.testId, title, date }, examResult);
+    addAttempt({ id: pending.testId, title: pending.testTitle, date: pendingDate(pending) }, examResult);
     clearPendingAttempt();
   }, []);
 
   useEffect(() => {
-    if (!test) return;
-
     const pending = loadPendingAttempt();
     setPendingAttempt(pending);
     if (!pending || pending.testSlug !== testSlug) {
       setScoreError(true);
+      setSaveStatus('failed');
       return;
     }
 
@@ -193,7 +198,7 @@ export default function ResultPage({ params }: PageProps) {
       if (pending.userId) {
         const saved = await postAttempt(pending);
         if (saved) {
-          applySignedInReview(pending, saved, test.config.durationMinutes, test.date, test.title);
+          applySignedInReview(pending, saved);
           return;
         }
         const scored = await postGuestScore(pending);
@@ -201,7 +206,7 @@ export default function ResultPage({ params }: PageProps) {
           const examResult = toExamResult(
             pending.testId,
             pending.language === 'en' ? 'en' : 'hi',
-            test.config.durationMinutes,
+            pendingDurationMinutes(pending),
             scored.result,
             false,
           );
@@ -220,40 +225,32 @@ export default function ResultPage({ params }: PageProps) {
       const examResult = toExamResult(
         pending.testId,
         pending.language === 'en' ? 'en' : 'hi',
-        test.config.durationMinutes,
+        pendingDurationMinutes(pending),
         scored.result,
         false,
       );
       setResult(examResult);
       setSaveStatus('guest');
-      addAttempt({ id: pending.testId, title: test.title, date: test.date }, examResult);
+      addAttempt({ id: pending.testId, title: pending.testTitle, date: pendingDate(pending) }, examResult);
       clearPendingAttempt();
     })();
-  }, [test, testSlug, applySignedInReview]);
+  }, [testSlug, applySignedInReview]);
 
   const handleRetrySave = useCallback(async () => {
-    if (!pendingAttempt || !test) return;
+    if (!pendingAttempt) return;
     setSaveStatus('saving');
     const saved = await postAttempt(pendingAttempt);
     if (saved) {
-      applySignedInReview(pendingAttempt, saved, test.config.durationMinutes, test.date, test.title);
+      applySignedInReview(pendingAttempt, saved);
     } else {
       setSaveStatus('failed');
     }
-  }, [pendingAttempt, test, applySignedInReview]);
+  }, [pendingAttempt, applySignedInReview]);
 
-  if (testLoading || saveStatus === 'saving') {
+  if (saveStatus === 'saving' || saveStatus === null) {
     return (
       <div className="exam-surface flex items-center justify-center min-h-screen">
         <PageLoading label="रिजल्ट तैयार हो रहा है…" fullScreen />
-      </div>
-    );
-  }
-
-  if (!test) {
-    return (
-      <div className="exam-surface flex items-center justify-center min-h-screen">
-        <p className="text-slate-500">Test not found.</p>
       </div>
     );
   }
@@ -279,9 +276,11 @@ export default function ResultPage({ params }: PageProps) {
         </Link>
 
         <div className="mb-6">
-          <h1 className="text-2xl font-extrabold text-slate-900">{test.title}</h1>
+          <h1 className="text-2xl font-extrabold text-slate-900">{pendingAttempt?.testTitle ?? 'Result'}</h1>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
-            <p className="text-sm text-slate-500">{test.subject} • {test.date}</p>
+            <p className="text-sm text-slate-500">
+              {[pendingAttempt?.subject, pendingAttempt ? pendingDate(pendingAttempt) : null].filter(Boolean).join(' • ')}
+            </p>
             {attemptNumber !== null && (
               <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
                 #{attemptNumber} Attempt

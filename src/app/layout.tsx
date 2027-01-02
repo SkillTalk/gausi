@@ -8,6 +8,7 @@ import { PageTransition } from '@/components/PageTransition';
 import { Analytics } from '@/components/Analytics';
 import { ThemeProvider, THEME_BOOTSTRAP } from '@/components/theme/ThemeProvider';
 import { PublicCinematicShell } from '@/components/home/PublicCinematicShell';
+import { StudentAuthProvider } from '@/components/auth/StudentAuthProvider';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
 const notoDevanagari = Noto_Sans_Devanagari({
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${inter.variable} ${notoDevanagari.variable}`}>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <ThemeProvider>
+        <StudentAuthProvider>
         <Analytics />
         <script
           type="application/ld+json"
@@ -100,6 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </PageTransition>
         </main>
         <Footer />
+        </StudentAuthProvider>
         </ThemeProvider>
       </body>
     </html>

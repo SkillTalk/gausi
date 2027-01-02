@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import type { Route } from 'next';
 import { siteConfig } from '@/content/site';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import { useStudentAuth } from '@/components/auth/StudentAuthProvider';
 
 const mobileMenuItems: { href: Route; label: string }[] = [
   { href: '/', label: 'Home' },
@@ -33,6 +34,13 @@ export function Navbar() {
   const isCinematicDemo = pathname.startsWith('/preview/cinematic');
   const isCinematicPage = !isExamTest && !isCinematicDemo;
   const { theme, setTheme } = useTheme();
+  const { user, ready, logout } = useStudentAuth();
+  const loginHref = (
+    pathname.startsWith('/login')
+      ? '/login'
+      : `/login?next=${encodeURIComponent(pathname || '/')}`
+  ) as Route;
+  const accountLabel = !ready ? '…' : user ? 'मेरे पेपर' : 'साइन इन';
 
   // Close menu on route change
   useEffect(() => {
@@ -94,7 +102,7 @@ export function Navbar() {
 
         {/* Desktop nav — hidden below md */}
         <nav
-          className="hidden md:flex items-center gap-6 text-sm font-medium"
+          className="hidden md:flex items-center gap-4 text-sm font-medium"
           aria-label="Main navigation"
         >
           {siteConfig.nav.map((item) => (
@@ -110,6 +118,37 @@ export function Navbar() {
 
         {/* Right side */}
         <div className="flex items-center gap-2">
+          {ready && user ? (
+            <div className="hidden md:flex items-center gap-2 min-w-0">
+              <Link
+                href={'/paid/mine' as Route}
+                className={`text-xs font-semibold ${
+                  isCinematicPage && theme === 'dark' ? 'text-slate-100' : 'text-slate-700'
+                }`}
+              >
+                मेरे पेपर
+              </Link>
+              <span
+                className={`max-w-[9rem] truncate text-xs font-semibold ${
+                  isCinematicPage && theme === 'dark' ? 'text-slate-100' : 'text-slate-700'
+                }`}
+                title={user.email}
+              >
+                {user.email}
+              </span>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="btn-secondary text-sm py-2"
+              >
+                लॉगआउट
+              </button>
+            </div>
+          ) : ready ? (
+            <Link href={loginHref} className="btn-secondary !hidden text-sm py-2 md:!inline-flex">
+              साइन इन
+            </Link>
+          ) : null}
           {isCinematicPage && (
             <div className="inline-flex rounded-full border border-slate-300/70 p-0.5 text-xs font-semibold" role="group" aria-label="Display mode">
               <button
@@ -132,16 +171,21 @@ export function Navbar() {
           )}
           {/* Desktop CTAs — hidden below md */}
           <Link
-            href={siteConfig.cta.secondary.href}
-            className="btn-secondary !hidden text-sm py-2 md:!inline-flex"
-          >
-            {siteConfig.cta.secondary.label}
-          </Link>
-          <Link
             href={siteConfig.cta.primary.href}
             className="btn-primary !hidden text-sm py-2 md:!inline-flex"
           >
             {siteConfig.cta.primary.label}
+          </Link>
+
+          <Link
+            href={user ? ('/paid/mine' as Route) : loginHref}
+            className={`md:hidden inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+              isCinematicPage && theme === 'dark'
+                ? 'bg-white/10 text-white'
+                : 'bg-slate-100 text-slate-800'
+            }`}
+          >
+            {accountLabel}
           </Link>
 
           {/* Mobile hamburger — visible below md only */}
@@ -186,6 +230,68 @@ export function Navbar() {
           }`}
         >
           <nav className="container py-3 flex flex-col gap-0.5" aria-label="Mobile navigation">
+            <div
+              className={`mb-2 rounded-xl px-3 py-3 ${
+                isCinematicPage && theme === 'dark' ? 'bg-white/10' : 'bg-slate-50'
+              }`}
+            >
+              {!ready ? (
+                <p className="text-sm text-slate-500">खाता जाँच रहे हैं…</p>
+              ) : user ? (
+                <>
+                  <p className={`text-xs font-semibold ${isCinematicPage && theme === 'dark' ? 'text-slate-300' : 'text-slate-500'}`}>
+                    साइन इन
+                  </p>
+                  <p className={`mt-1 break-all text-sm font-semibold ${isCinematicPage && theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                    {user.email}
+                  </p>
+                  <Link
+                    href={'/paid/mine' as Route}
+                    onClick={() => setMenuOpen(false)}
+                    className="mt-3 block w-full text-center btn-primary text-sm py-2.5"
+                  >
+                    मेरे पेपर देखें
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    className="mt-2 w-full btn-secondary text-sm py-2.5"
+                  >
+                    लॉगआउट
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className={`text-sm font-semibold ${isCinematicPage && theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                    आप साइन इन नहीं हैं
+                  </p>
+                  <Link
+                    href={loginHref}
+                    onClick={() => setMenuOpen(false)}
+                    className="mt-3 block w-full text-center btn-primary text-sm py-2.5"
+                  >
+                    साइन इन करें
+                  </Link>
+                </>
+              )}
+            </div>
+            {ready && user ? (
+              <Link
+                href={'/paid/mine' as Route}
+                onClick={() => setMenuOpen(false)}
+                className={`block px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  pathname === '/paid/mine'
+                    ? isCinematicPage && theme === 'dark'
+                      ? 'bg-white/10 text-white'
+                      : 'bg-brand-50 text-brand-700'
+                    : isCinematicPage && theme === 'dark'
+                      ? 'text-slate-100 hover:bg-white/10 hover:text-white'
+                      : 'text-slate-700 hover:bg-slate-50 hover:text-brand-700'
+                }`}
+              >
+                मेरे पेपर
+              </Link>
+            ) : null}
             {mobileMenuItems.map((item) => (
               <Link
                 key={item.href}

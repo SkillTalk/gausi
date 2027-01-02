@@ -2,8 +2,18 @@
 
 import { useId, useState } from 'react';
 import { isValidEmail, normalizeEmail } from '@/lib/user-identity';
+import { useStudentAuth } from '@/components/auth/StudentAuthProvider';
 
-export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void }) {
+export function PaidLogin({
+  onSuccess,
+  title = 'पेपर खरीदने के लिए साइन इन करें',
+  subtitle = 'पेड पेपर के लिए ईमेल वेरिफाई करना जरूरी है, ताकि खरीद आपके खाते में रहे।',
+}: {
+  onSuccess: (email: string) => void;
+  title?: string;
+  subtitle?: string;
+}) {
+  const { refresh } = useStudentAuth();
   const emailId = useId();
   const codeId = useId();
   const [email, setEmail] = useState('');
@@ -60,6 +70,7 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
         setError(data.error ?? 'ईमेल या कोड सही नहीं है।');
         return;
       }
+      await refresh();
       onSuccess(data.email ?? normalized);
     } catch {
       setError('नेटवर्क समस्या है। फिर कोशिश करें।');
@@ -70,10 +81,8 @@ export function PaidLogin({ onSuccess }: { onSuccess: (email: string) => void })
 
   return (
     <div className="card p-6 max-w-md mx-auto">
-      <h2 className="text-xl font-extrabold text-slate-900 mb-1">पेपर खरीदने के लिए साइन इन करें</h2>
-      <p className="text-sm text-slate-600 mb-5">
-        पेड पेपर के लिए ईमेल वेरिफाई करना जरूरी है, ताकि खरीद आपके खाते में रहे।
-      </p>
+      <h2 className="text-xl font-extrabold text-slate-900 mb-1">{title}</h2>
+      <p className="text-sm text-slate-600 mb-5">{subtitle}</p>
       {step === 'email' ? (
         <form onSubmit={requestCode}>
           <label htmlFor={emailId} className="block text-sm font-semibold text-slate-700 mb-1.5">ईमेल पता</label>

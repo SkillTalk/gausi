@@ -16,6 +16,8 @@ export default function robots(): MetadataRoute.Robots {
         '/tre4/history',
         '/tre4/revision',
         '/paid/return',
+        '/login',
+        '/paid/mine',
       ],
     },
     sitemap: `${siteConfig.url}/sitemap.xml`,

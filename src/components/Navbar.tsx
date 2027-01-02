@@ -77,27 +77,16 @@ export function Navbar() {
       }`}
     >
       <div className="container flex h-14 sm:h-16 items-center justify-between">
-        {/* Logo — square icon on mobile, horizontal logo on desktop */}
         <Link href="/" className="flex items-center shrink-0" aria-label="GAUSI — Home">
-          {/* Mobile: square icon (compact, no text) */}
-                  <Image
-                    src="/branding/gausi-icon-192.png"
-                    alt="GAUSI"
-                    width={44}
-                    height={44}
-                    sizes="44px"
-                    className="md:hidden h-9 w-9 rounded-xl"
-                    priority
-                  />
-                  {/* Desktop: full horizontal logo */}
-                  <Image
-                    src="/branding/gausi-logo-navbar.png"
-                    alt="GAUSI — Government Aspirants' Unified Study Institute"
-                    width={240}
-                    height={120}
-                    sizes="(max-width: 767px) 0px, 200px"
-                    className="cinematic-logo-desktop hidden md:block h-11 w-auto"
-                  />
+          <Image
+            src="/branding/gausi-icon-512.png"
+            alt="GAUSI"
+            width={44}
+            height={44}
+            sizes="44px"
+            className="h-9 w-9 rounded-xl sm:h-10 sm:w-10"
+            priority
+          />
         </Link>
 
         {/* Desktop nav — hidden below md */}

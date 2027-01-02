@@ -18,7 +18,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <Image
-              src="/branding/gausi-icon-192.png"
+              src="/branding/gausi-icon-512.png"
               alt="GAUSI"
               width={40}
               height={40}

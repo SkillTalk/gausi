@@ -35,10 +35,6 @@ html[data-theme='dark'] .cinematic-chrome nav a {
   color: rgba(248, 250, 252, 0.82);
 }
 
-html[data-theme='dark'] .cinematic-chrome .cinematic-logo-desktop {
-  filter: brightness(0) invert(1);
-}
-
 html[data-theme='dark'] .cinematic-chrome #mobile-menu {
   background: #05070d;
   border-color: rgba(255, 255, 255, 0.08);

@@ -92,7 +92,7 @@ export function ExamRoadmapHero({ startHref }: { startHref: Route }) {
             <div className="mb-6 flex items-center gap-3">
               <div className="crystal-chip rounded-2xl p-1.5">
                 <Image
-                  src="/branding/gausi-icon-192.png"
+                  src="/branding/gausi-icon-512.png"
                   alt="GAUSI"
                   width={56}
                   height={56}
